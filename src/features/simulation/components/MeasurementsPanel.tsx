@@ -1,164 +1,194 @@
 "use client";
 
+import { Code, DescriptionList, Text } from "@pixxl-tools/components";
 import { useEffect, useRef } from "react";
-import type { SimulationSettings } from "@/features/simulation/model/SimulationSettingsContext";
-import type {
-  SimulationHistorySample,
-} from "@/features/simulation/model/simulationHistory";
-import type { SimulationStats } from "@/features/simulation/model/simulationStats";
-import { baseTheme } from "@/theme/theme";
-import { useMessages } from "@/i18n/MessagesProvider";
-import styles from "@/features/simulation/components/ControlPanel.module.css";
+import { useCanvasPalette } from "@/features/simulation/hooks/useCanvasPalette";
+import {
+  useSimulationSettings,
+  useSimulationStats,
+} from "@/features/simulation/model/SimulationSettingsContext";
+import type { SimulationHistorySample } from "@/features/simulation/model/simulationHistory";
+import {
+  getCanvasPixelRatio,
+  resizeCanvas,
+} from "@/features/simulation/renderer/canvasSize";
+import {
+  canvasPalette,
+  type CanvasPalette,
+} from "@/features/simulation/renderer/palette";
+import { formatMeasurement, formatVector, withUnit } from "@/lib/format";
+import { UNITS } from "@/features/simulation/model/units";
+import { messages } from "@/i18n/messages";
 
-type MeasurementsPanelProps = {
-  settings: SimulationSettings;
-  stats: SimulationStats;
-};
+const labels = messages.simulation.forceLab.measurements;
 
 const SERIES = [
-  {
-    color: baseTheme.color.graphTotalEnergy,
-    key: "totalEnergy",
-    labelKey: "totalEnergy",
-  },
-  {
-    color: baseTheme.color.graphAverageSpeed,
-    key: "averageSpeed",
-    labelKey: "averageSpeed",
-  },
-  {
-    color: baseTheme.color.graphMomentum,
-    key: "momentum",
-    labelKey: "momentum",
-  },
-  {
-    color: baseTheme.color.graphAngularMomentum,
-    key: "angularMomentum",
-    labelKey: "angularMomentum",
-  },
-] as const;
+  { colorKey: "graphTotalEnergy", key: "totalEnergy" },
+  { colorKey: "graphAverageSpeed", key: "averageSpeed" },
+  { colorKey: "graphMomentum", key: "momentum" },
+  { colorKey: "graphAngularMomentum", key: "angularMomentum" },
+] as const satisfies readonly {
+  colorKey: keyof CanvasPalette;
+  key: keyof typeof labels.series & keyof SimulationHistorySample;
+}[];
 
-function formatNumber(value: number) {
-  if (!Number.isFinite(value)) return "0";
-  if (Math.abs(value) >= 100_000) return value.toExponential(2);
-  if (Math.abs(value) >= 100) return value.toFixed(0);
-  return value.toFixed(2);
-}
+const GRAPH_HEIGHT = 168;
 
-function drawSeries(
+function drawGraphs(
   ctx: CanvasRenderingContext2D,
   history: SimulationHistorySample[],
-  series: (typeof SERIES)[number],
-  label: string,
-  top: number,
+  width: number,
   height: number,
-  width: number
+  pixelRatio: number
 ) {
-  const values = history.map((sample) => sample[series.key]);
-  const max = Math.max(...values.map((value) => Math.abs(value)), 1);
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = canvasPalette.graphBackground;
+  ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = series.color;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
+  const rowHeight = height / SERIES.length;
 
-  values.forEach((value, index) => {
-    const x = history.length <= 1 ? 0 : (index / (history.length - 1)) * width;
-    const y = top + height / 2 - (value / max) * (height * 0.44);
+  SERIES.forEach((series, row) => {
+    const top = row * rowHeight;
+    const middle = top + rowHeight / 2;
 
-    if (index === 0) {
-      ctx.moveTo(x, y);
-    } else {
-      ctx.lineTo(x, y);
-    }
+    ctx.strokeStyle = canvasPalette.graphGridLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, middle);
+    ctx.lineTo(width, middle);
+    ctx.stroke();
+
+    if (history.length < 2) return;
+
+    const values = history.map((sample) => sample[series.key]);
+    const max = Math.max(...values.map((value) => Math.abs(value)), 1);
+
+    ctx.strokeStyle = canvasPalette[series.colorKey];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    values.forEach((value, index) => {
+      const x = (index / (values.length - 1)) * width;
+      const y = middle - (value / max) * (rowHeight * 0.42);
+
+      if (index === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    });
+    ctx.stroke();
   });
-
-  ctx.stroke();
-  ctx.fillStyle = series.color;
-  ctx.fillText(label, 6, top + 12);
 }
 
-export function MeasurementsPanel({ settings, stats }: MeasurementsPanelProps) {
+function LiveGraphs() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { messages } = useMessages();
-  const labels = messages.simulation.forceLab.measurements;
+  const stats = useSimulationStats();
+  const paletteKey = useCanvasPalette();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const { width, height } = canvas;
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = baseTheme.color.graphBackground;
-    ctx.fillRect(0, 0, width, height);
-    ctx.font = baseTheme.typography.canvasLabelFont;
+    const width = canvas.clientWidth;
+    if (width === 0) return;
 
-    const rowHeight = height / SERIES.length;
-    for (let i = 0; i < SERIES.length; i++) {
-      ctx.strokeStyle = baseTheme.color.graphGridLine;
-      ctx.beginPath();
-      ctx.moveTo(0, i * rowHeight + rowHeight / 2);
-      ctx.lineTo(width, i * rowHeight + rowHeight / 2);
-      ctx.stroke();
-
-      drawSeries(
-        ctx,
-        stats.history,
-        SERIES[i],
-        labels.series[SERIES[i].labelKey],
-        i * rowHeight,
-        rowHeight,
-        width
-      );
-    }
-  }, [labels.series, stats.history]);
+    resizeCanvas(canvas, width, GRAPH_HEIGHT, window.devicePixelRatio);
+    drawGraphs(ctx, stats.history, width, GRAPH_HEIGHT, getCanvasPixelRatio(canvas));
+  }, [paletteKey, stats.history]);
 
   return (
-    <section className={styles.measurements} aria-label={labels.ariaLabel}>
-      <h2 className={styles.groupTitle}>{labels.title}</h2>
-      {settings.showGraphs ? (
-        <canvas
-          aria-label={labels.graphLabel}
-          className={styles.graphCanvas}
-          height={180}
-          ref={canvasRef}
-          width={360}
-        />
-      ) : null}
-      <dl className={styles.measurementGrid}>
-        <div>
-          <dt>{labels.potential}</dt>
-          <dd>{formatNumber(stats.potentialEnergy)}</dd>
-        </div>
-        <div>
-          <dt>{labels.totalEnergy}</dt>
-          <dd>{formatNumber(stats.totalEnergy)}</dd>
-        </div>
-        <div>
-          <dt>{labels.momentum}</dt>
-          <dd>{formatNumber(stats.momentum)}</dd>
-        </div>
-        <div>
-          <dt>{labels.angularMomentum}</dt>
-          <dd>{formatNumber(stats.angularMomentum)}</dd>
-        </div>
-      </dl>
+    <figure className="site-graphs">
+      <canvas
+        aria-label={labels.graphLabel}
+        className="site-graphs-canvas"
+        height={GRAPH_HEIGHT}
+        ref={canvasRef}
+        role="img"
+      />
+      <figcaption>
+        <ul className="site-graph-legend" role="list">
+          {SERIES.map((series) => (
+            <li data-series={series.key} key={series.key}>
+              {labels.series[series.key]}
+            </li>
+          ))}
+        </ul>
+        {stats.history.length < 2 ? (
+          <Text size="sm" tone="muted">
+            {labels.graphEmpty}
+          </Text>
+        ) : null}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Energy, momentum and probe readings (4 Hz); only this subtree re-renders. */
+export function MeasurementsPanel() {
+  const [settings] = useSimulationSettings();
+  const stats = useSimulationStats();
+
+  const items = [
+    {
+      id: "potential",
+      label: labels.potential,
+      value: withUnit(formatMeasurement(stats.potentialEnergy, 1), UNITS.energy),
+    },
+    {
+      id: "total",
+      label: labels.totalEnergy,
+      value: withUnit(formatMeasurement(stats.totalEnergy, 1), UNITS.energy),
+    },
+    {
+      id: "momentum",
+      label: labels.momentum,
+      value: withUnit(formatMeasurement(stats.momentum, 1), UNITS.momentum),
+    },
+    {
+      id: "angular",
+      label: labels.angularMomentum,
+      value: withUnit(
+        formatMeasurement(stats.angularMomentum, 1),
+        UNITS.angularMomentum
+      ),
+    },
+  ];
+
+  const probeItems = settings.probeEnabled
+    ? [
+        {
+          id: "probe-position",
+          label: labels.probePoint,
+          value: <Code>{withUnit(formatVector(settings.probePoint, 0), UNITS.length)}</Code>,
+        },
+        {
+          id: "probe-acceleration",
+          label: labels.probeAcceleration,
+          value: (
+            <Code>
+              {withUnit(formatVector(stats.probeAcceleration, 1), UNITS.acceleration)}
+            </Code>
+          ),
+        },
+        {
+          id: "probe-potential",
+          label: labels.probePotential,
+          value: withUnit(formatMeasurement(stats.probePotential, 1), UNITS.energy),
+        },
+      ]
+    : [];
+
+  return (
+    <div className="site-measurements">
+      {settings.showGraphs ? <LiveGraphs /> : null}
+      <DescriptionList className="site-numbers" items={[...items, ...probeItems]} />
       {settings.probeEnabled ? (
-        <dl className={styles.probeGrid}>
-          <div>
-            <dt>{labels.probePoint}</dt>
-            <dd>{settings.probePoint.toString()}</dd>
-          </div>
-          <div>
-            <dt>{labels.probeAcceleration}</dt>
-            <dd>{stats.probeAcceleration.toString()}</dd>
-          </div>
-          <div>
-            <dt>{labels.probePotential}</dt>
-            <dd>{formatNumber(stats.probePotential)}</dd>
-          </div>
-        </dl>
+        <Text size="sm" tone="muted">
+          {labels.probeHint}
+        </Text>
       ) : null}
-    </section>
+    </div>
   );
 }

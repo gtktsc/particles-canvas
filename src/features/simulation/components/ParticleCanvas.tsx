@@ -1,43 +1,129 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useMessages } from "@/i18n/MessagesProvider";
+import { useEffect, useId, useMemo, useRef } from "react";
+import { useCanvasPalette } from "@/features/simulation/hooks/useCanvasPalette";
+import { useSimulationActions } from "@/features/simulation/hooks/useSimulationActions";
 import { useSimulationCanvasController } from "@/features/simulation/hooks/useSimulationCanvasController";
-import styles from "@/features/simulation/components/ParticleCanvas.module.css";
+import { useSimulationShortcuts } from "@/features/simulation/hooks/useSimulationShortcuts";
+import { useSimulationSettings } from "@/features/simulation/model/SimulationSettingsContext";
+import { describeScene } from "@/features/simulation/model/sceneDescription";
+import { resizeCanvas } from "@/features/simulation/renderer/canvasSize";
+import { messages } from "@/i18n/messages";
 
+const KEY_SHORTCUTS = "Space K Period R ArrowUp ArrowDown W S";
+
+/**
+ * The simulation canvas: a device-pixel backing store sized to its box,
+ * pointer input (mouse, touch, pen), shortcuts, a text alternative, and a
+ * frame loop that stops while the tab is hidden.
+ */
 export function ParticleCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const descriptionId = useId();
+  const [settings] = useSimulationSettings();
+  const actions = useSimulationActions();
+  const controller = useSimulationCanvasController();
+  const { moveSelectionDepth, redraw, resizeSelection, resume, start, stop, suspend } =
+    controller;
 
-  const { messages } = useMessages();
-  const { start, stop } = useSimulationCanvasController();
+  useCanvasPalette();
 
+  useSimulationShortcuts(canvasRef, {
+    moveSelectionDepth,
+    resizeSelection,
+    restart: actions.restart,
+    step: actions.step,
+    togglePause: actions.togglePause,
+  });
+
+  // Backing store = CSS size × devicePixelRatio, kept in step with the box and the ratio.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    let cssWidth = canvas.clientWidth;
+    let cssHeight = canvas.clientHeight;
+    let ratioQuery: MediaQueryList | null = null;
 
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+    const apply = () => {
+      if (resizeCanvas(canvas, cssWidth, cssHeight, window.devicePixelRatio)) {
+        redraw();
+      }
     };
 
-    resize();
-    window.addEventListener("resize", resize);
-    start(ctx);
+    const watchRatio = () => {
+      ratioQuery?.removeEventListener("change", onRatioChange);
+      ratioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      ratioQuery.addEventListener("change", onRatioChange);
+    };
+
+    function onRatioChange() {
+      apply();
+      watchRatio();
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+      cssWidth = entry.contentRect.width;
+      cssHeight = entry.contentRect.height;
+      apply();
+    });
+
+    apply();
+    watchRatio();
+    observer.observe(canvas);
 
     return () => {
-      stop();
-      window.removeEventListener("resize", resize);
+      observer.disconnect();
+      ratioQuery?.removeEventListener("change", onRatioChange);
     };
+  }, [redraw]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+
+    resizeCanvas(canvas, canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    start(ctx);
+
+    return () => stop();
   }, [start, stop]);
 
+  // No frames (and no physics catch-up) while the tab is in the background.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        suspend();
+      } else {
+        resume();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [resume, suspend]);
+
+  const description = useMemo(
+    () => describeScene(settings, messages),
+    [settings]
+  );
+
   return (
-    <canvas
-      aria-label={messages.simulation.canvas.label}
-      className={styles.canvas}
-      ref={canvasRef}
-    />
+    <>
+      <canvas
+        aria-describedby={descriptionId}
+        aria-keyshortcuts={KEY_SHORTCUTS}
+        aria-label={messages.simulation.canvas.label}
+        className="site-canvas"
+        data-probe={settings.probeEnabled || undefined}
+        ref={canvasRef}
+        role="img"
+        tabIndex={0}
+      />
+      <p className="pixxl-visually-hidden" id={descriptionId}>
+        {description}
+      </p>
+    </>
   );
 }

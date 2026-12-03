@@ -1,175 +1,123 @@
-# Intro University Forces Lab
+# particles-canvas
 
-CPU Canvas 3D particle sandbox for teaching force laws by direct manipulation. It keeps the scene visual and interactive: enable one force, change constants, step time, and watch particles respond.
+Interactive 3D particle forces sandbox: turn force laws on and off, change their constants and watch particles respond. Live at [particles-canvas.gtktsc.com](https://particles-canvas.gtktsc.com).
 
-Not a real atomic, molecular, orbital, or SI-unit simulator. Units are toy units. Accuracy goal: stable, honest, teachable behavior.
+It runs entirely in the browser with the Canvas 2D API. Units are toy units and the model is simplified on purpose: it is stable and honest about its limits, not a calibrated atomic, molecular or orbital simulator.
 
-## Stack
+## Using it
 
-- Next.js 16 App Router
-- React 19
-- TypeScript strict mode
-- Vitest
-- ESLint flat config
-- Canvas 2D API
+- **Experiments** – pick a preset (free motion, electric field deflection, orbit attempt, Lennard-Jones gas, …). The panel shows its formula, what to notice and which sliders to try.
+- **Controls** – a side panel on wide screens and a resizable bottom sheet on phones, also in landscape (open it with **Controls** in the toolbar; it opens at 65 % of the screen and remembers the height you drag it to; the canvas stays live and usable while it is open). Sections: Experiments, View, Measurements, Particles, World and camera, Forces.
+- **Pointer** – press and drag on the canvas with a mouse, finger or pen to fling the particles inside the green selection box; it returns to the centre when the pointer leaves or the finger lifts. With the probe on, a press places the probe instead. On touch screens the canvas takes at most 58 % of the screen height, so a swipe beside or below it scrolls the page.
+- **Scene size** – the scene scales with the canvas (the box fills most of it at any size); the Zoom slider multiplies that.
+- **Live readouts** – particles, active forces, frame rate, average speed, kinetic energy, total energy and momentum, refreshed four times a second.
+- **Measurements** – live graphs of total energy, average speed, momentum and angular momentum, plus a probe that reports position, acceleration and potential energy for a chosen test particle.
 
-## Run
+### Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| <kbd>Space</kbd> or <kbd>K</kbd> | Play or pause |
+| <kbd>.</kbd> | Advance one frame |
+| <kbd>R</kbd> | Restart the experiment |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Move the selection box along the depth axis (canvas focused) |
+| <kbd>W</kbd> <kbd>S</kbd> | Grow or shrink the selection box (canvas focused) |
+
+Shortcuts are ignored while focus is in a control (sliders, switches, selects, buttons, the controls sheet), so they never fight with typing or slider arrows.
+
+### Accessibility and motion
+
+- The canvas is focusable, has an accessible name and a text alternative that describes the box, the particle counts, the experiment, the active forces and whether the simulation is running.
+- If the system asks for reduced motion, the simulation starts paused and says so; it moves only when you press Play or Step.
+- The simulation pauses while the tab is hidden.
+- Light and dark themes (or follow the system); the canvas colors come from the same design tokens as the page.
+
+### Units
+
+| Quantity | Unit |
+| --- | --- |
+| Length | u |
+| Mass | m (a negative particle has mass 1, positive 1,836, neutral 1,839) |
+| Speed | u/s |
+| Acceleration | u/s² |
+| Energy | m·u²/s² |
+| Momentum | m·u/s |
+| Angular momentum | m·u²/s |
+
+### Color legend
+
+- Red particles carry a positive charge, blue a negative charge, gray are neutral.
+- The X, Y and Z axes are red, green and blue.
+- Amber arrows show velocity; violet arrows show acceleration.
+- In the potential heatmap, orange is positive and blue is negative potential.
+
+## Forces
+
+| Force | Formula | What it shows |
+| --- | --- | --- |
+| Uniform acceleration | `F = ma` | The same acceleration for every mass. |
+| Electric field | `F = qE` | Positive and negative particles accelerate in opposite directions. |
+| Magnetic field | `F = q(v × B)` | The force is perpendicular to the velocity. |
+| Central inverse-square force | `F = −kmr / (r² + ε²)^(3/2)` | Softened, orbit-like attraction to the center. |
+| Point charge field | `F = qkQr / (r² + ε²)^(3/2)` | A charge at the center attracts or repels by sign. |
+| Center spring | `F = −kx` | The restoring force grows with displacement. |
+| Drag | `F = −cv` | The force opposes motion and removes energy. |
+| Charge | `F = kq₁q₂ / (r² + ε²)` | Like charges repel, opposite charges attract. |
+| Gravity | `F = Gm₁m₂ / (r² + ε²)` | Masses attract within a cutoff range. |
+| Lennard-Jones | `F = 24ε/r · (2(σ/r)¹² − (σ/r)⁶)` | Short-range repulsion, medium-range attraction. |
+| Pair spring | `F = −k(r − L₀) − c·Δv` | Nearby particles form damped Hooke springs. |
+| Nuclear | `F = k(1 − r/R)` | Short-range attraction between positive and neutral particles. |
+| Shell constraint | `F = −k(r − R)` | A visual radial constraint, not quantum mechanics. |
+| Fluid drag | `F = −c₁(v − u) − c₂\|v − u\|(v − u)` | Particles approach the medium's velocity. |
+| Buoyancy | `F = ρVg` | A toy upward force below a fluid surface. |
+| Collisions | `J = −(1 + e)vₙ / (1/m₁ + 1/m₂)` | Contact impulses with restitution. |
+
+ε is the softening length: it keeps inverse-square forces finite at zero distance.
+
+## Physics model
+
+Fixed-step semi-implicit Euler (`dt = 1/60 s`): clear accelerations, index particles in a spatial grid, apply field forces, pair forces and constraints, clamp acceleration and speed, integrate, resolve boundaries and collisions. Large frame gaps are capped, so a background tab does not blow the simulation up.
+
+Softening, cutoff ranges, clamps and restitution keep it stable and fast on the CPU. They also mean energy and momentum are not exactly conserved: potential energy is an estimate for comparison, and it does not apply to velocity-dependent forces such as drag or the magnetic force.
+
+Known limits: toy units, no SI calibration, no quantum effects, radiation, thermodynamics or chemistry; a Canvas 2D projection rather than a 3D engine; range-limited pair forces.
+
+## Development
+
+Requires Node 22.
 
 ```bash
 npm install
-npm run dev
-npm run check
+npm run dev      # http://localhost:3000
+npm run check    # lint, typecheck, tests, production build
+npm run test:e2e # Playwright against `next start` on :3428 (build first)
 ```
 
-Open `http://localhost:3000`.
+Quality gates: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e` (desktop, phone and phone-landscape projects in the installed Google Chrome).
 
-## Architecture
+### Stack
 
-- `src/features/simulation/model`: settings, constants, force metadata, particles, physics, presets, stats.
-- `src/features/simulation/renderer`: projection, world frame, grid, axes, particles, vectors, FPS.
-- `src/features/simulation/components`: control panel, force cards, stats, sliders, canvas host.
-- `src/features/simulation/hooks`: animation loop, refs, mouse events, initialization.
+- Next.js 16 (App Router) and React 19, TypeScript, Vitest, Playwright, ESLint 9 flat config.
+- [`@pixxl-tools/components`](https://www.npmjs.com/package/@pixxl-tools/components) 0.3 (pixxl) for the shell, controls, theme and design tokens. Only the CSS groups the site renders are imported (`css/core`, `forms`, `data`, `site`, `inspector`, `document`; see `src/app/layout.tsx`).
+- The shell follows the gtktsc.com house rules: the default header with the Light/Dark/System control, one page gutter (header, workspace, About and footer share a left edge), titles from the library's `createTitleTemplate` ("Page – particles-canvas"), the FooterBar credit/licence/source preset and the library 404.
+- Canvas 2D for the scene, with a device-pixel-ratio-aware backing store.
 
-## Physics Model
+### Layout
 
-Fixed-step semi-implicit Euler:
+- `src/app` – routes, metadata, icons, manifest, robots, sitemap, not-found and error pages.
+- `src/components` – site shell (header, footer) and the about section.
+- `src/features/simulation/model` – settings, force definitions, particles, physics, presets, stats, keyboard shortcuts.
+- `src/features/simulation/renderer` – projection, scene fit, world frame, particles, vectors, frame rate, canvas palette and backing store.
+- `src/features/simulation/components` – workspace, toolbar, canvas host, controls panel, force cards, readouts.
+- `src/features/simulation/hooks` – animation loop, pointer input, shortcuts, theme palette.
+- `e2e` – Playwright tests of the production build (shell, phone scrolling, controls sheet, landscape).
 
-```text
-dt = 1 / 60
-a = sum(F) / m
-v = clamp(v + a dt)
-x = x + v dt
-```
+The animation loop never re-renders React per frame: readouts and graphs are published to a small external store four times a second and only the components that show them subscribe.
 
-Per step:
+### pixxl tarballs
 
-1. Clear accelerations.
-2. Index particles in a spatial grid.
-3. Apply enabled field forces.
-4. Apply enabled pair forces.
-5. Apply constraints.
-6. Clamp acceleration and speed.
-7. Integrate particles.
-8. Resolve boundaries.
-9. Re-index.
-10. Resolve enabled collisions.
+Until pixxl 0.3.0 is on npm, `package.json` installs `@pixxl-tools/*` from local tarballs (`file:../pixxl/.release/…`) through `overrides`. Those paths only exist next to a pixxl checkout, so CI installs fail until the dependency points at the registry. The `vite` override pins vitest's Vite to 7.x, which works around an npm 10 install crash with Vite 8's peer dependencies.
 
-Large frame gaps are capped so a paused tab does not explode the simulation.
+## License
 
-## Force Equations
-
-| Force | Equation | Lesson |
-| --- | --- | --- |
-| Uniform acceleration | `F = m a` | Same acceleration for every mass. |
-| Electric field | `F = qE` | Positive and negative particles accelerate opposite ways. |
-| Magnetic field | `F = q(v x B)` | Force is perpendicular to velocity. |
-| Central inverse-square | `F = -k m r / (r^2 + e^2)^(3/2)` | Softened orbit-like attraction to the center. |
-| Point charge field | `F = q k Q r / (r^2 + e^2)^(3/2)` | External center charge attracts or repels by sign. |
-| Center spring | `F = -k x` | Restoring force grows with displacement. |
-| Drag | `F = -c v` | Force opposes motion and removes energy. |
-| Charge pair | `F = k q1 q2 / (r^2 + e^2)` | Likes repel, opposites attract. |
-| Local gravity pair | `F = G m1 m2 / (r^2 + e^2)` | Masses attract inside a cutoff range. |
-| Lennard-Jones | `F = 24e/r (2(s/r)^12 - (s/r)^6)` | Short-range repulsion, medium-range attraction. |
-| Pair spring | `F = -k(r - L0) - c v_rel` | Nearby particles form damped Hooke springs. |
-| Nuclear toy force | `F = k(1 - r/R)` | Short-range attraction between positive and neutral particles. |
-| Shell constraint | `F = -k(r - R)` | Visual radial constraint, not quantum mechanics. |
-| Fluid drag | `F = -c1(v-u) - c2|v-u|(v-u)` | Particles move toward medium velocity. |
-| Buoyancy | `F = rho V g` | Toy upward force below a fluid surface. |
-| Collision | `J = -(1 + e)vn / invMass` | Contact impulse with restitution. |
-
-`e` means softening. It prevents infinite forces at zero distance.
-
-## Controls Map
-
-- Top controls: pause/resume, single-step, reset simulation, reset forces.
-- View controls: Front, Top, Side, Iso, Reset View.
-- Visualization toggles: axes, grid, field vectors, potential heatmap, velocity vectors, force vectors, labels, trails, depth shading.
-- Measurement toggles: live graphs and probe mode.
-- Initial layout: random, beam, orbit ring, two body, spring line, gas box, falling column.
-- World controls: box width, height, depth, FOV, zoom.
-- Force center controls: center point for spring and central gravity.
-- Particle controls: negative, positive, neutral counts.
-- Force cards: enable toggle, formula, classroom note, primary sliders, advanced constants, reset-one-force.
-
-## Measurements
-
-- Graphs show total energy, average speed, momentum, and angular momentum history.
-- Probe mode lets the next canvas click place a probe point.
-- Probe readout shows position, sampled acceleration, and potential estimate for the selected test particle type.
-- Potential heatmap samples position-only forces: center spring, central inverse-square, and point charge field.
-- Potential energy estimates include spring, central gravity, point charge field, Lennard-Jones, and pair spring terms.
-
-Potential is an estimate for classroom comparison. It is not valid for velocity-dependent forces like drag or magnetic force, and total energy changes when damping, drag, collisions, clamps, or boundaries act.
-
-## Visualization Legend
-
-- Red particles: positive charge.
-- Blue particles: negative charge.
-- White particles: neutral.
-- Red axis: X.
-- Green axis: Y.
-- Blue axis: Z.
-- Cyan arrows: sampled position-field acceleration for a positive test particle.
-- Yellow arrows: velocity vectors.
-- Cyan particle arrows: last acceleration vectors.
-- Orange heatmap: positive potential.
-- Blue heatmap: negative potential.
-- Yellow halo: recent collision.
-- Trails: finite history buffer, not canvas smearing.
-
-## Examples
-
-- Free Motion: no forces. Notice constant velocity until wall or impulse.
-- Constant Acceleration: uniform field. Notice all masses accelerate equally.
-- Electric Field Deflection: electric field only. Notice charge sign controls direction.
-- Magnetic Circular Motion: magnetic field only. Notice sideways force bends paths.
-- Orbit Attempt: central inverse-square. Notice speed decides fall, loop, or escape.
-- Point Charge Field: external center charge. Notice sign-dependent attraction and repulsion.
-- Spring Chain: damped pair springs. Notice wave-like energy transfer.
-- Orbit Ring: central force ring. Notice speed and softening effects.
-- Two-Body Attempt: two particles in a central field. Notice this is not mutual gravity.
-- Viscous Medium: drag toward still fluid. Notice speed decay.
-- Wind Tunnel: drag toward moving medium. Notice particles approach wind velocity.
-- Buoyant Rise: downward acceleration competes with buoyancy. Notice surface threshold.
-- Energy Exchange: spring potential trades with kinetic energy. Notice graph behavior.
-- Charge Dipole: equal positive and negative counts. Notice opposite signs pull together.
-- Charge Attraction: opposite charges. Notice equal and opposite pair forces.
-- Charge Repulsion: like charges. Notice spreading against walls or constraints.
-- Lennard-Jones Gas: preferred spacing. Notice repulsion at close range, attraction farther out.
-- Damped Spring: center spring plus drag. Notice oscillation decay.
-- Collision Momentum: collisions only. Notice momentum exchange through impulses.
-- Nuclear Core: short-range attraction plus charge repulsion. Notice competing ranges.
-- Full Mix: stress test. Good for discussion, poor for isolating one concept.
-
-## Numerical Stability
-
-- Softening avoids singular inverse-square forces.
-- Cutoff ranges keep pair forces fast on CPU.
-- Acceleration and velocity clamps prevent invalid values.
-- Restitution keeps wall and particle bounces bounded.
-- Drag removes energy when a preset needs settling.
-- Fixed timestep keeps motion more consistent across frame rates.
-- History buffers are capped to keep graphs cheap.
-
-Trade-off: these safeguards change exact energy and momentum. That is acceptable here because the lab is for force intuition, not measurement.
-
-## Known Limits
-
-- Toy units only.
-- No SI calibration.
-- No quantum orbitals, spin, radiation, decay, thermodynamics, or molecular chemistry.
-- Canvas 2D projection, not a full 3D camera engine.
-- Pair forces are spatial-grid accelerated and range-limited.
-- Energy is not conserved when drag, clamps, softening, boundaries, or restitution act.
-
-## Quality Gates
-
-```bash
-npm run lint
-npm run typecheck
-npm run test
-npm run build
-npm run check
-```
-
-Keep force changes covered by tests near `model`. Keep visual projection changes covered near `renderer`.
+Released under the [MIT License](LICENSE).

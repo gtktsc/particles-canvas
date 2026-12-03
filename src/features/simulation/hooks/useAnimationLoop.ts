@@ -2,11 +2,16 @@ import { CanvasRefs } from "@/features/simulation/hooks/useSimulationRefs";
 import { getPhysicsFrameSteps } from "@/features/simulation/model/frameStep";
 import { DT_SECONDS } from "@/features/simulation/model/physicsConstants";
 import { pushSimulationHistory } from "@/features/simulation/model/simulationHistory";
+import { calculateSimulationStats } from "@/features/simulation/model/simulationStats";
 import {
-  calculateSimulationStats,
-  type SimulationStats,
-} from "@/features/simulation/model/simulationStats";
-import { drawFps, calculateFps } from "@/features/simulation/renderer/fps";
+  STATS_PUBLISH_INTERVAL_MS,
+  type StatsStore,
+} from "@/features/simulation/model/statsStore";
+import {
+  getCanvasPixelRatio,
+  getCanvasSize,
+} from "@/features/simulation/renderer/canvasSize";
+import { drawFps, calculateFps, getFpsWindowMs } from "@/features/simulation/renderer/fps";
 import { drawSimulationOverlays } from "@/features/simulation/renderer/overlays";
 import {
   createParticleDrawGroups,
@@ -16,25 +21,27 @@ import {
   sortParticlesByDepth,
 } from "@/features/simulation/renderer/particles";
 import { drawProbe } from "@/features/simulation/renderer/world";
-import { baseTheme } from "@/theme/theme";
+import { canvasPalette } from "@/features/simulation/renderer/palette";
+import { getSceneFitScale } from "@/features/simulation/renderer/sceneFit";
 import { useCallback } from "react";
 
 type useAnimationLoopProps = {
   refs: CanvasRefs;
   initialize: (_canvas: HTMLCanvasElement) => void;
-  setStats: (_stats: SimulationStats) => void;
+  statsStore: StatsStore;
 };
 
 export function useAnimationLoop({
   refs,
   initialize,
-  setStats,
+  statsStore,
 }: useAnimationLoopProps) {
   const animate = useCallback((ctx: CanvasRenderingContext2D) => {
     const settings = refs.settingsRef.current;
     if (!settings) return;
 
-    const { width, height } = ctx.canvas;
+    const { width, height } = getCanvasSize(ctx.canvas);
+    const pixelRatio = getCanvasPixelRatio(ctx.canvas);
 
     if (
       !refs.particlesRef.current ||
@@ -52,19 +59,23 @@ export function useAnimationLoop({
     if (!physics || !mouse || !world) return;
 
     physics.settings = settings;
-    mouse.updateView(settings.zoom, settings.fov, settings.cameraPosition);
+    // The user's zoom times the canvas fit, so the scene fills large canvases (R2-053).
+    const zoom = settings.zoom * getSceneFitScale(width, height);
+    mouse.updateView(zoom, settings.fov, settings.cameraPosition);
 
-    ctx.fillStyle = baseTheme.color.canvasBackground;
+    // Draw in CSS pixels on a device-pixel backing store.
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.fillStyle = canvasPalette.canvasBackground;
     ctx.fillRect(0, 0, width, height);
 
     ctx.save();
     ctx.translate(width / 2, height / 2);
-    ctx.scale(settings.zoom, settings.zoom);
+    ctx.scale(zoom, zoom);
     ctx.translate(-width / 2, -height / 2);
 
     const now = performance.now();
     const delta = now - refs.lastFpsTime.current;
-    if (delta >= 1000) {
+    if (delta >= getFpsWindowMs(refs.smoothedFps.current)) {
       refs.smoothedFps.current = calculateFps(refs.frameCount.current, delta);
       refs.frameCount.current = 0;
       refs.lastFpsTime.current = now;
@@ -153,7 +164,7 @@ export function useAnimationLoop({
     if (settings.showVelocityVectors) {
       drawParticleVectors({
         cameraPosition: settings.cameraPosition,
-        color: baseTheme.color.velocityVector,
+        color: canvasPalette.velocityVector,
         ctx,
         fov: settings.fov,
         height,
@@ -168,7 +179,7 @@ export function useAnimationLoop({
     if (settings.showForceVectors) {
       drawParticleVectors({
         cameraPosition: settings.cameraPosition,
-        color: baseTheme.color.forceVector,
+        color: canvasPalette.forceVector,
         ctx,
         fov: settings.fov,
         height,
@@ -199,7 +210,8 @@ export function useAnimationLoop({
 
     drawFps(ctx, refs.smoothedFps.current);
 
-    if (now - refs.lastStatsTime.current >= 250) {
+    // Readouts are React state: publish them a few times a second, never per frame.
+    if (now - refs.lastStatsTime.current >= STATS_PUBLISH_INTERVAL_MS) {
       refs.lastStatsTime.current = now;
       const potentialEnergy = physics.estimatePotentialEnergy(particles);
       const probeAcceleration = physics.sampleAccelerationAt(
@@ -218,30 +230,19 @@ export function useAnimationLoop({
         probePotential,
         settings,
       });
-      const elapsedSeconds = now / 1000;
       const history = pushSimulationHistory(refs.statsHistoryRef.current, {
         angularMomentum: nextStats.angularMomentum,
         averageSpeed: nextStats.averageSpeed,
         kineticEnergy: nextStats.kineticEnergy,
         momentum: nextStats.momentum,
         potentialEnergy: nextStats.potentialEnergy,
-        time: elapsedSeconds,
+        time: now / 1000,
         totalEnergy: nextStats.totalEnergy,
       });
       refs.statsHistoryRef.current = history;
-      setStats(
-        calculateSimulationStats({
-          fps: refs.smoothedFps.current,
-          history: [...history],
-          particles,
-          potentialEnergy,
-          probeAcceleration,
-          probePotential,
-          settings,
-        })
-      );
+      statsStore.publish({ ...nextStats, history });
     }
-  }, [initialize, refs, setStats]);
+  }, [initialize, refs, statsStore]);
 
   return { animate };
 }

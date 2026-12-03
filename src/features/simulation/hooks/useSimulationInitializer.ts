@@ -10,23 +10,54 @@ type SimulationInitializer = {
   cleanup: () => void;
 };
 
+type PointerListeners = {
+  handlePointerCancel: (_event: PointerEvent) => void;
+  handlePointerDown: (_event: PointerEvent) => void;
+  handlePointerLeave: (_event: PointerEvent) => void;
+  handlePointerMove: (_event: PointerEvent) => void;
+  handlePointerUp: (_event: PointerEvent) => void;
+};
+
 type UseSimulationInitializerProps = {
   refs: CanvasRefs;
-  handleMouseDown: (_ev: MouseEvent) => void;
-  handleMouseUp: (_ev: MouseEvent) => void;
-  removeListeners: () => void;
+  pointer: PointerListeners;
 };
 
 export function useSimulationInitializer({
   refs,
-  handleMouseDown,
-  handleMouseUp,
-  removeListeners,
+  pointer,
 }: UseSimulationInitializerProps): SimulationInitializer {
+  const {
+    handlePointerCancel,
+    handlePointerDown,
+    handlePointerLeave,
+    handlePointerMove,
+    handlePointerUp,
+  } = pointer;
+
+  const removeListeners = useCallback(() => {
+    const canvas = refs.canvasRef.current;
+    if (!canvas) return;
+
+    canvas.removeEventListener("pointerdown", handlePointerDown);
+    canvas.removeEventListener("pointermove", handlePointerMove);
+    canvas.removeEventListener("pointerup", handlePointerUp);
+    canvas.removeEventListener("pointercancel", handlePointerCancel);
+    canvas.removeEventListener("pointerleave", handlePointerLeave);
+  }, [
+    handlePointerCancel,
+    handlePointerDown,
+    handlePointerLeave,
+    handlePointerMove,
+    handlePointerUp,
+    refs,
+  ]);
+
   const initialize = useCallback((canvas: HTMLCanvasElement): void => {
     const settings = refs.settingsRef.current;
     if (!settings) return;
 
+    removeListeners();
     refs.canvasRef.current = canvas;
 
     refs.physicsRef.current = new Physics(settings);
@@ -45,9 +76,20 @@ export function useSimulationInitializer({
     refs.lastPhysicsTime.current = 0;
     refs.physicsAccumulator.current = 0;
 
-    canvas.addEventListener("mousedown", handleMouseDown);
-    canvas.addEventListener("mouseup", handleMouseUp);
-  }, [handleMouseDown, handleMouseUp, refs]);
+    canvas.addEventListener("pointerdown", handlePointerDown);
+    canvas.addEventListener("pointermove", handlePointerMove);
+    canvas.addEventListener("pointerup", handlePointerUp);
+    canvas.addEventListener("pointercancel", handlePointerCancel);
+    canvas.addEventListener("pointerleave", handlePointerLeave);
+  }, [
+    handlePointerCancel,
+    handlePointerDown,
+    handlePointerLeave,
+    handlePointerMove,
+    handlePointerUp,
+    refs,
+    removeListeners,
+  ]);
 
   const cleanup = useCallback((): void => {
     cancelAnimationFrame(refs.requestRef.current);

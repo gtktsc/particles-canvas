@@ -1,7 +1,8 @@
-export { SimulationScreen } from "@/features/simulation/screens/SimulationScreen";
+export { SimulationWorkspace } from "@/features/simulation/components/SimulationWorkspace";
 export {
   SimulationSettingsProvider,
   useSimulationSettings,
+  useSimulationStats,
 } from "@/features/simulation/model/SimulationSettingsContext";
 export type { SimulationSettings } from "@/features/simulation/model/SimulationSettingsContext";
 export type {

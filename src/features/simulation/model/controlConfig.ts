@@ -30,6 +30,8 @@ type BaseControl = {
   min: number;
   max: number;
   step: number;
+  /** Unit shown after the value (toy units, see `units.ts`). */
+  unit?: string;
 };
 
 export type ScalarControl = BaseControl & {
@@ -50,11 +52,11 @@ export type ControlConfig = Record<
 
 export const CONTROL_CONFIG = {
   world: [
-    { kind: "scalar", labelKey: "width", key: "worldWidth", min: 100, max: 1000, step: 1 },
-    { kind: "scalar", labelKey: "height", key: "worldHeight", min: 100, max: 1000, step: 1 },
-    { kind: "scalar", labelKey: "depth", key: "worldZ", min: 100, max: 1000, step: 1 },
-    { kind: "scalar", labelKey: "fov", key: "fov", min: 100, max: 2000, step: 10 },
-    { kind: "scalar", labelKey: "zoom", key: "zoom", min: 0.1, max: 5, step: 0.1 },
+    { kind: "scalar", labelKey: "width", key: "worldWidth", min: 100, max: 1000, step: 1, unit: "u" },
+    { kind: "scalar", labelKey: "height", key: "worldHeight", min: 100, max: 1000, step: 1, unit: "u" },
+    { kind: "scalar", labelKey: "depth", key: "worldZ", min: 100, max: 1000, step: 1, unit: "u" },
+    { kind: "scalar", labelKey: "fov", key: "fov", min: 100, max: 2000, step: 10, unit: "u" },
+    { kind: "scalar", labelKey: "zoom", key: "zoom", min: 0.1, max: 5, step: 0.1, unit: "×" },
   ],
   center: [
     {
@@ -65,6 +67,7 @@ export const CONTROL_CONFIG = {
       min: -500,
       max: 500,
       step: 10,
+      unit: "u",
     },
     {
       kind: "vector",
@@ -74,6 +77,7 @@ export const CONTROL_CONFIG = {
       min: -500,
       max: 500,
       step: 10,
+      unit: "u",
     },
     {
       kind: "vector",
@@ -83,12 +87,13 @@ export const CONTROL_CONFIG = {
       min: -500,
       max: 500,
       step: 10,
+      unit: "u",
     },
   ],
   camera: [
-    { kind: "vector", labelKey: "x", key: "cameraPosition", axis: "x", min: -2000, max: 2000, step: 10 },
-    { kind: "vector", labelKey: "y", key: "cameraPosition", axis: "y", min: -2000, max: 2000, step: 10 },
-    { kind: "vector", labelKey: "z", key: "cameraPosition", axis: "z", min: -2000, max: 2000, step: 10 },
+    { kind: "vector", labelKey: "x", key: "cameraPosition", axis: "x", min: -2000, max: 2000, step: 10, unit: "u" },
+    { kind: "vector", labelKey: "y", key: "cameraPosition", axis: "y", min: -2000, max: 2000, step: 10, unit: "u" },
+    { kind: "vector", labelKey: "z", key: "cameraPosition", axis: "z", min: -2000, max: 2000, step: 10, unit: "u" },
   ],
   particles: [
     { kind: "scalar", labelKey: "electrons", key: "electrons", min: 0, max: 100, step: 1 },

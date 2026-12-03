@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 const config = [
   {
-    ignores: [".next/**", "coverage/**", "next-env.d.ts"],
+    ignores: [".next/**", "coverage/**", "next-env.d.ts", "playwright-report/**", "test-results/**"],
   },
   ...nextVitals,
   {

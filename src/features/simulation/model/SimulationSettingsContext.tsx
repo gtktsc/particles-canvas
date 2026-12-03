@@ -20,8 +20,10 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
@@ -31,10 +33,11 @@ import {
   getInitialNeutronsNumber,
   getInitialProtonsNumber,
 } from "@/features/simulation/model/defaults";
+import type { SimulationStats } from "@/features/simulation/model/simulationStats";
 import {
-  createInitialSimulationStats,
-  type SimulationStats,
-} from "@/features/simulation/model/simulationStats";
+  createStatsStore,
+  type StatsStore,
+} from "@/features/simulation/model/statsStore";
 import type { ForcePresetId } from "@/features/simulation/model/forceTypes";
 import type { ParticleType } from "@/features/simulation/model/Particle";
 
@@ -226,15 +229,15 @@ export const createDefaultSettings = (): SimulationSettings => ({
 
 export const defaultSettings = createDefaultSettings();
 
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+type SettingsUpdater = (_values: Partial<SimulationSettings>) => void;
+
 const SimulationSettingsContext = createContext<
-  [SimulationSettings, (_values: Partial<SimulationSettings>) => void]
+  [SimulationSettings, SettingsUpdater]
 >([defaultSettings, () => {}]);
-const SimulationStatsContext = createContext<
-  [SimulationStats, (_values: SimulationStats) => void]
->([createInitialSimulationStats(), () => {}]);
-const SimulationStatsSetterContext = createContext<
-  (_values: SimulationStats) => void
->(() => {});
+const SimulationStatsStoreContext = createContext<StatsStore>(createStatsStore());
+const ReducedMotionStartContext = createContext(false);
 
 export function SimulationSettingsProvider({
   children,
@@ -242,31 +245,38 @@ export function SimulationSettingsProvider({
   children: ReactNode;
 }) {
   const [settings, setSettings] = useState(createDefaultSettings);
-  const [stats, setStats] = useState(createInitialSimulationStats);
+  const [statsStore] = useState(() => createStatsStore());
+  const [startedPausedForReducedMotion, setStartedPausedForReducedMotion] =
+    useState(false);
 
-  const update = useCallback((values: Partial<SimulationSettings>) => {
+  const update = useCallback<SettingsUpdater>((values) => {
     setSettings((prev) => ({ ...prev, ...values }));
   }, []);
 
+  // Layout effect: runs before the canvas starts its loop and before paint,
+  // so visitors who ask for reduced motion never see the scene move on its own.
+  // The media query only exists in the browser, so the server-rendered state
+  // cannot include it; this one-time sync on mount is the intended exception.
+  useLayoutEffect(() => {
+    if (window.matchMedia?.(REDUCED_MOTION_QUERY).matches) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from a browser-only media query
+      setSettings((prev) => ({ ...prev, isPaused: true }));
+      setStartedPausedForReducedMotion(true);
+    }
+  }, []);
+
   const settingsValue = useMemo(
-    (): [SimulationSettings, (_values: Partial<SimulationSettings>) => void] => [
-      settings,
-      update,
-    ],
+    (): [SimulationSettings, SettingsUpdater] => [settings, update],
     [settings, update]
-  );
-  const statsValue = useMemo(
-    (): [SimulationStats, (_values: SimulationStats) => void] => [stats, setStats],
-    [stats]
   );
 
   return (
     <SimulationSettingsContext.Provider value={settingsValue}>
-      <SimulationStatsSetterContext.Provider value={setStats}>
-        <SimulationStatsContext.Provider value={statsValue}>
+      <SimulationStatsStoreContext.Provider value={statsStore}>
+        <ReducedMotionStartContext.Provider value={startedPausedForReducedMotion}>
           {children}
-        </SimulationStatsContext.Provider>
-      </SimulationStatsSetterContext.Provider>
+        </ReducedMotionStartContext.Provider>
+      </SimulationStatsStoreContext.Provider>
     </SimulationSettingsContext.Provider>
   );
 }
@@ -275,10 +285,18 @@ export function useSimulationSettings() {
   return useContext(SimulationSettingsContext);
 }
 
-export function useSimulationStats() {
-  return useContext(SimulationStatsContext);
+export function useSimulationStatsStore() {
+  return useContext(SimulationStatsStoreContext);
 }
 
-export function useSetSimulationStats() {
-  return useContext(SimulationStatsSetterContext);
+/** Live readouts (4 Hz); only the calling component re-renders on updates. */
+export function useSimulationStats(): SimulationStats {
+  const store = useSimulationStatsStore();
+
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+}
+
+/** `true` when the scene was paused on load because of `prefers-reduced-motion`. */
+export function useStartedPausedForReducedMotion() {
+  return useContext(ReducedMotionStartContext);
 }

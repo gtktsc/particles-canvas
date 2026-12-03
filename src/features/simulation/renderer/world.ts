@@ -4,8 +4,8 @@ import type { Physics } from "@/features/simulation/model/Physics";
 import type { ViewMode } from "@/features/simulation/model/SimulationSettingsContext";
 import { Vector3 } from "@/features/simulation/model/Vector3";
 import { projectPoint, type Projection } from "@/features/simulation/renderer/projection";
-import { baseTheme } from "@/theme/theme";
-import { rgba } from "@/theme/utils";
+import { getCanvasSize } from "@/features/simulation/renderer/canvasSize";
+import { canvasPalette, rgba } from "@/features/simulation/renderer/palette";
 
 export type BoxEdge = {
   a: number;
@@ -167,8 +167,8 @@ export function drawWorldFrame({
   const model = createBoxDrawModel({
     box,
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     viewMode,
   });
@@ -181,7 +181,7 @@ export function drawWorldFrame({
       ctx.lineTo(point.x, point.y);
     }
     ctx.closePath();
-    ctx.fillStyle = baseTheme.color.worldFace;
+    ctx.fillStyle = canvasPalette.worldFace;
     ctx.fill();
   }
 
@@ -193,7 +193,7 @@ export function drawWorldFrame({
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
-    ctx.strokeStyle = rgba(baseTheme.color.worldEdgeRgb, alpha);
+    ctx.strokeStyle = rgba(canvasPalette.worldEdgeRgb, alpha);
     ctx.lineWidth = alpha > 0.55 ? 1.8 : 1;
     ctx.stroke();
   }
@@ -215,28 +215,28 @@ export function drawAxes({
   viewMode: ViewMode;
 }) {
   const axes = [
-    { color: baseTheme.color.worldAxisX, label: "X", vector: new Vector3(size, 0, 0) },
-    { color: baseTheme.color.worldAxisY, label: "Y", vector: new Vector3(0, size, 0) },
-    { color: baseTheme.color.worldAxisZ, label: "Z", vector: new Vector3(0, 0, size) },
+    { color: canvasPalette.worldAxisX, label: "X", vector: new Vector3(size, 0, 0) },
+    { color: canvasPalette.worldAxisY, label: "Y", vector: new Vector3(0, size, 0) },
+    { color: canvasPalette.worldAxisZ, label: "Z", vector: new Vector3(0, 0, size) },
   ];
   const origin = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point: center,
     viewMode,
   });
   if (!origin) return;
 
-  ctx.font = baseTheme.typography.canvasAxisFont;
+  ctx.font = canvasPalette.canvasAxisFont;
   ctx.textBaseline = "middle";
 
   for (const axis of axes) {
     const end = projectPoint({
       camera,
-      canvasHeight: ctx.canvas.height,
-      canvasWidth: ctx.canvas.width,
+      canvasHeight: getCanvasSize(ctx.canvas).height,
+      canvasWidth: getCanvasSize(ctx.canvas).width,
       fov,
       point: center.clone().add(axis.vector),
       viewMode,
@@ -249,8 +249,8 @@ export function drawAxes({
     for (let tick = size / 4; tick < size; tick += size / 4) {
       const tickPoint = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point: center.clone().add(axis.vector.clone().scale(tick / size)),
         viewMode,
@@ -288,22 +288,22 @@ export function drawGrid({
   viewMode: ViewMode;
 }) {
   ctx.beginPath();
-  ctx.strokeStyle = baseTheme.color.worldGrid;
+  ctx.strokeStyle = canvasPalette.worldGrid;
   ctx.lineWidth = 1;
 
   for (const [start, end] of createGridLines(size, spacing, viewMode)) {
     const a = projectPoint({
       camera,
-      canvasHeight: ctx.canvas.height,
-      canvasWidth: ctx.canvas.width,
+      canvasHeight: getCanvasSize(ctx.canvas).height,
+      canvasWidth: getCanvasSize(ctx.canvas).width,
       fov,
       point: start,
       viewMode,
     });
     const b = projectPoint({
       camera,
-      canvasHeight: ctx.canvas.height,
-      canvasWidth: ctx.canvas.width,
+      canvasHeight: getCanvasSize(ctx.canvas).height,
+      canvasWidth: getCanvasSize(ctx.canvas).width,
       fov,
       point: end,
       viewMode,
@@ -333,8 +333,8 @@ export function drawForceCenter({
 }) {
   const projected = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point: center,
     viewMode,
@@ -343,10 +343,10 @@ export function drawForceCenter({
 
   ctx.beginPath();
   ctx.arc(projected.x, projected.y, 6, 0, Math.PI * 2);
-  ctx.strokeStyle = baseTheme.color.worldCenterStroke;
+  ctx.strokeStyle = canvasPalette.worldCenterStroke;
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = baseTheme.color.worldCenterLabel;
+  ctx.fillStyle = canvasPalette.worldCenterLabel;
   ctx.fillText("center", projected.x + 8, projected.y - 8);
 }
 
@@ -369,7 +369,7 @@ export function drawFieldVectors({
   testParticleType: ParticleType;
   viewMode: ViewMode;
 }) {
-  ctx.strokeStyle = baseTheme.color.fieldVector;
+  ctx.strokeStyle = canvasPalette.fieldVector;
   ctx.lineWidth = 1;
 
   for (let x = -size; x <= size; x += spacing) {
@@ -377,8 +377,8 @@ export function drawFieldVectors({
       const point = createFieldSamplePoint(x, y, viewMode);
       const projected = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point,
         viewMode,
@@ -390,8 +390,8 @@ export function drawFieldVectors({
 
       const end = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point: point.clone().add(field.scale(0.55)),
         viewMode,
@@ -399,7 +399,7 @@ export function drawFieldVectors({
       if (!end) continue;
 
       drawScreenArrow({
-        color: baseTheme.color.fieldVector,
+        color: canvasPalette.fieldVector,
         ctx,
         end,
         start: projected,
@@ -432,8 +432,8 @@ export function drawPotentialHeatmap({
       const point = createFieldSamplePoint(x, y, viewMode);
       const projected = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point,
         viewMode,
@@ -446,8 +446,8 @@ export function drawPotentialHeatmap({
       const intensity = Math.min(0.38, Math.abs(potential) / 18_000);
       ctx.fillStyle =
         potential >= 0
-          ? rgba(baseTheme.color.potentialPositiveRgb, intensity)
-          : rgba(baseTheme.color.potentialNegativeRgb, intensity);
+          ? rgba(canvasPalette.potentialPositiveRgb, intensity)
+          : rgba(canvasPalette.potentialNegativeRgb, intensity);
       ctx.fillRect(projected.x - 10, projected.y - 10, 20, 20);
     }
   }
@@ -472,8 +472,8 @@ export function drawProbe({
 }) {
   const projected = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point,
     viewMode,
@@ -483,8 +483,8 @@ export function drawProbe({
   const acceleration = physics.sampleAccelerationAt(point, testParticleType).clampLength(90);
   const end = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point: point.clone().add(acceleration.scale(0.6)),
     viewMode,
@@ -492,16 +492,16 @@ export function drawProbe({
 
   ctx.beginPath();
   ctx.arc(projected.x, projected.y, 7, 0, Math.PI * 2);
-  ctx.strokeStyle = baseTheme.color.probeStroke;
+  ctx.strokeStyle = canvasPalette.probeStroke;
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = baseTheme.color.probeLabel;
+  ctx.fillStyle = canvasPalette.probeLabel;
   ctx.fillText("probe", projected.x + 10, projected.y - 8);
 
   if (end) {
     ctx.lineWidth = 2;
     drawScreenArrow({
-      color: baseTheme.color.probeVector,
+      color: canvasPalette.probeVector,
       ctx,
       end,
       start: projected,

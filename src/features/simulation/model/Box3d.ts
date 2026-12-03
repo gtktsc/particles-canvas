@@ -1,5 +1,5 @@
 import { Vector3 } from "@/features/simulation/model/Vector3";
-import { baseTheme } from "@/theme/theme";
+import { canvasPalette } from "@/features/simulation/renderer/palette";
 
 export class Box3D {
   center: Vector3;
@@ -42,7 +42,7 @@ export class Box3D {
     canvasWidth: number,
     canvasHeight: number,
     camera: Vector3,
-    strokeStyle: string = baseTheme.color.selectionFrame,
+    strokeStyle: string = canvasPalette.selectionFrame,
     lineWidth = 1
   ) {
     const project = (v: Vector3) => {

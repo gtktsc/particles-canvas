@@ -11,8 +11,14 @@ import {
   createBoxDrawModel,
 } from "@/features/simulation/renderer/world";
 import { projectPoint } from "@/features/simulation/renderer/projection";
-import { baseTheme } from "@/theme/theme";
+import { getCanvasSize } from "@/features/simulation/renderer/canvasSize";
+import { canvasPalette } from "@/features/simulation/renderer/palette";
 
+/**
+ * The 3D selection box under the pointer (mouse, touch or pen). Screen
+ * coordinates are CSS pixels relative to the canvas; the canvas component
+ * forwards pointer events and keyboard shortcuts to it.
+ */
 export class Mouse3D {
   zoom: number;
   position = new Vector3(0, 0, 0);
@@ -23,8 +29,9 @@ export class Mouse3D {
   private canvas: HTMLCanvasElement;
   private fov: number;
   private camera: Vector3;
-  private lastScreenX: number;
-  private lastScreenY: number;
+  /** Last pointer position in CSS pixels; `null` until a pointer arrives (then: canvas center). */
+  private lastScreenX: number | null = null;
+  private lastScreenY: number | null = null;
   private dragStartTime = 0;
 
   private isDragging = false;
@@ -39,35 +46,41 @@ export class Mouse3D {
     camera: Vector3
   ) {
     this.canvas = canvas;
-    this.lastScreenX = canvas.width / 2;
-    this.lastScreenY = canvas.height / 2;
 
     this.zoom = zoom;
     this.fov = fov;
     this.camera = camera.clone();
-
-    window.addEventListener("mousemove", this.onMouseMove);
-    window.addEventListener("keydown", this.onKeyDown);
   }
 
   destroy() {
-    window.removeEventListener("mousemove", this.onMouseMove);
-    window.removeEventListener("keydown", this.onKeyDown);
+    this.draggedParticles = [];
+    this.isDragging = false;
   }
 
   updateView(zoom: number, fov: number, camera: Vector3) {
     this.zoom = zoom;
     this.fov = fov;
     this.camera.copyFrom(camera);
-    this.position = this.screenToWorld(
-      this.lastScreenX,
-      this.lastScreenY,
+    this.position = this.screenToWorldAtPointer();
+  }
+
+  /**
+   * World position under the last pointer. Before the first pointer event
+   * the box sits at the canvas center, measured now (the canvas is resized
+   * after this object is created).
+   */
+  private screenToWorldAtPointer(): Vector3 {
+    const { width, height } = getCanvasSize(this.canvas);
+
+    return this.screenToWorld(
+      this.lastScreenX ?? width / 2,
+      this.lastScreenY ?? height / 2,
       this.z
     );
   }
 
   private screenToWorld(screenX: number, screenY: number, z: number): Vector3 {
-    const { width, height } = this.canvas;
+    const { width, height } = getCanvasSize(this.canvas);
     const relativeZ = z - this.camera.z;
     const scale = this.fov / (this.fov + relativeZ);
 
@@ -87,29 +100,42 @@ export class Mouse3D {
     return box.contains(point);
   }
 
-  private onMouseMove = (e: MouseEvent) => {
-    const rect = this.canvas.getBoundingClientRect();
-    this.lastScreenX = e.clientX - rect.left;
-    this.lastScreenY = e.clientY - rect.top;
-    this.position = this.screenToWorld(
-      this.lastScreenX,
-      this.lastScreenY,
-      this.z
-    );
-  };
+  /** Pointer position in CSS pixels relative to the canvas. */
+  setScreenPosition(screenX: number, screenY: number) {
+    this.lastScreenX = screenX;
+    this.lastScreenY = screenY;
+    this.position = this.screenToWorld(screenX, screenY, this.z);
+  }
 
-  private onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "ArrowUp") this.z -= this.speed;
-    if (e.key === "ArrowDown") this.z += this.speed;
-    if (e.key === "w" || e.key === "W") this.size += 10;
-    if (e.key === "s" || e.key === "S")
-      this.size = Math.max(10, this.size - 10);
-    this.position = this.screenToWorld(
-      this.lastScreenX,
-      this.lastScreenY,
-      this.z
-    );
-  };
+  /**
+   * No pointer over the canvas any more (a finger or pen lifted, the mouse
+   * left): the box goes back to the canvas centre instead of staying where
+   * the pointer was (R2-070). Ignored during a drag.
+   */
+  clearScreenPosition() {
+    if (this.isDragging) return;
+
+    this.lastScreenX = null;
+    this.lastScreenY = null;
+    this.position = this.screenToWorldAtPointer();
+  }
+
+  /** Moves the selection box along the view axis (positive: away). */
+  moveDepth(steps: number) {
+    this.z += steps * this.speed;
+    this.position = this.screenToWorldAtPointer();
+  }
+
+  /** Grows (positive) or shrinks the selection box. */
+  resize(steps: number) {
+    this.size = Math.max(10, this.size + steps * 10);
+  }
+
+  cancelDrag() {
+    this.isDragging = false;
+    this.dragStart = undefined;
+    this.draggedParticles = [];
+  }
 
   startDrag(allParticles: Particle[]) {
     this.isDragging = true;
@@ -142,7 +168,7 @@ export class Mouse3D {
     camera: Vector3,
     viewMode: ViewMode = "front"
   ) {
-    const { width, height } = ctx.canvas;
+    const { width, height } = getCanvasSize(ctx.canvas);
     const box = new Box3D(
       this.position,
       new Vector3(this.size, this.size, this.size)
@@ -165,12 +191,12 @@ export class Mouse3D {
         }
         ctx.closePath();
         ctx.fillStyle = this.draggedParticles.length > 0
-          ? baseTheme.color.dragSelectionActive
-          : baseTheme.color.dragSelectionIdle;
+          ? canvasPalette.dragSelectionActive
+          : canvasPalette.dragSelectionIdle;
         ctx.fill();
       }
 
-      ctx.strokeStyle = baseTheme.color.selectionFrame;
+      ctx.strokeStyle = canvasPalette.selectionFrame;
       ctx.lineWidth = 1.2;
       for (const edge of model.edges) {
         const a = model.projected[edge.a];
@@ -217,7 +243,7 @@ export class Mouse3D {
         end.x - headLength * Math.cos(angle + Math.PI / 7),
         end.y - headLength * Math.sin(angle + Math.PI / 7)
       );
-      ctx.strokeStyle = baseTheme.color.dragVector;
+      ctx.strokeStyle = canvasPalette.dragVector;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
