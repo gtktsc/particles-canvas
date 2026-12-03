@@ -7,7 +7,6 @@ export const enMessages = {
     /** 404 secondary action and the phone "jump below the canvas" link. */
     aboutSandbox: "About this sandbox",
     source: "Source code",
-    footerLinksLabel: "More",
   },
   about: {
     title: "About particles-canvas",

@@ -1,4 +1,7 @@
+import { getThemeColors } from "@pixxl-tools/components/tokens";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import { SITE_ACCENT } from "../src/lib/site";
 
 /**
  * The sandbox and the site shell end to end, on the production build with a
@@ -65,7 +68,51 @@ test.describe("site shell", () => {
 
     expect(await left(".site-toolbar")).toBe(brand);
     expect(await left("#about h2")).toBe(brand);
-    expect(await left(".pixxl-footer-bar-brand, .pixxl-footer-bar p")).toBe(brand);
+    expect(await left(".pixxl-footer-bar-info")).toBe(brand);
+  });
+
+  test("the header logo is the app icon, linked home; every icon is served", async ({ page, request }) => {
+    await page.goto("/");
+    const home = page.getByRole("banner").getByRole("link", { name: "particles-canvas" });
+    await expect(home).toHaveAttribute("href", "/");
+    await expect(home.locator("img")).toHaveAttribute("src", "/icon.svg");
+    await expect(page.locator('head link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
+
+    const manifest = await (await request.get("/manifest.webmanifest")).json();
+    expect(manifest.icons).toContainEqual(
+      expect.objectContaining({ purpose: "maskable", src: "/icon-maskable-512.png" })
+    );
+    const icons = ["/favicon.ico", "/icon.svg", "/apple-touch-icon.png"];
+    for (const path of [...icons, ...manifest.icons.map((icon: { src: string }) => icon.src)]) {
+      expect((await request.get(path)).status(), path).toBe(200);
+    }
+  });
+
+  test("the share image is the 1200×630 house card; Twitter shows it large", async ({ page, request }) => {
+    await page.goto("/");
+    const url = await page.locator('head meta[property="og:image"]').getAttribute("content");
+    await expect(page.locator('head meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    const response = await request.get(new URL(url!).pathname + new URL(url!).search);
+    expect(response.headers()["content-type"]).toBe("image/png");
+    const png = await response.body();
+    // IHDR: width and height, big-endian, at bytes 16–23
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  test("an explicit theme choice also sets the browser UI colour", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await page.getByRole("banner").getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: "Dark" }).check();
+    await expect(page.locator('head meta[name="theme-color"]').first()).toHaveAttribute("content", getThemeColors("dark", SITE_ACCENT).background);
+  });
+
+  test("the theme cookie shared by the other gtktsc.com sites wins over a stale local choice", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => localStorage.setItem("pixxl-theme", "dark"));
+    // as another subdomain would write it (host-only here)
+    await page.context().addCookies([{ name: "pixxl-theme", url: page.url(), value: "light" }]);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 
   test("footer: credit, licence and source in the gtktsc.com preset (R2-020)", async ({ page }) => {
@@ -81,7 +128,8 @@ test.describe("site shell", () => {
       "href",
       "https://github.com/gtktsc/particles-canvas",
     );
-    await expect(footer.getByRole("link", { name: "gtktsc.com" })).not.toHaveAttribute("target", "_blank");
+    // the family standard: no extra link rows (the author link is the gtktsc.com link)
+    await expect(footer.getByRole("link")).toHaveCount(3);
   });
 
   test("unknown pages get the house 404 (R2-072, R2-019)", async ({ page }) => {

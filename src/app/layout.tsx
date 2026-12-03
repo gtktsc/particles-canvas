@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { getThemeColors } from "@pixxl-tools/components/tokens";
+import { getThemeColorMeta } from "@pixxl-tools/components/tokens";
 import type { ReactNode } from "react";
-// Only the library CSS groups this site renders (R2-007), in the library's
+// Only the library CSS groups this site renders, in the library's
 // order: core controls (incl. Slider and Stat); forms (RadioCard); data
 // (DescriptionList); site (SiteHeader, FooterBar, ThemeSwitcher, status
 // pages); inspector (ResponsiveInspectorPanel and its BottomSheet); then the
@@ -32,16 +32,9 @@ export const metadata: Metadata = buildRootMetadata();
 export const viewport: Viewport = {
   colorScheme: "light dark",
   initialScale: 1,
-  themeColor: [
-    {
-      color: getThemeColors("light", SITE_ACCENT).background,
-      media: "(prefers-color-scheme: light)",
-    },
-    {
-      color: getThemeColors("dark", SITE_ACCENT).background,
-      media: "(prefers-color-scheme: dark)",
-    },
-  ],
+  // Light and dark page backgrounds; the provider points the browser chrome
+  // at an explicit Light or Dark choice.
+  themeColor: getThemeColorMeta(SITE_ACCENT),
   viewportFit: "cover",
   width: "device-width",
 };
@@ -59,7 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body>
-        <SiteShell>{children}</SiteShell>
+        <SiteShell year={new Date().getFullYear()}>{children}</SiteShell>
       </body>
     </html>
   );

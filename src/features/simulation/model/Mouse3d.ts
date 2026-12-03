@@ -110,7 +110,7 @@ export class Mouse3D {
   /**
    * No pointer over the canvas any more (a finger or pen lifted, the mouse
    * left): the box goes back to the canvas centre instead of staying where
-   * the pointer was (R2-070). Ignored during a drag.
+   * the pointer was. Ignored during a drag.
    */
   clearScreenPosition() {
     if (this.isDragging) return;

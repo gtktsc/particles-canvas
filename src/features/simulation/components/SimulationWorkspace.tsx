@@ -50,12 +50,11 @@ function ReducedMotionNotice() {
  * Toolbar and canvas on the left; controls in a side panel from 768 px and,
  * below that or on a phone in landscape, in the library's bottom sheet
  * (opened from the toolbar). The sheet's defaults suit this page: it opens at
- * 65 % and remembers the height picked (R2-017), and it is non-modal, so the
- * canvas and toolbar stay usable and touching them does not close it
- * (R2-074).
+ * 65 % and remembers the height picked, and it is non-modal, so the
+ * canvas and toolbar stay usable and touching them does not close it.
  *
  * In sheet mode the canvas is capped below the screen height (globals.css)
- * so a swipe beside or below it scrolls the page (R2-018), and a link leads
+ * so a swipe beside or below it scrolls the page, and a link leads
  * past it to the About section.
  */
 export function SimulationWorkspace() {

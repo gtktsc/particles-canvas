@@ -1,39 +1,28 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { getThemeColors } from "@pixxl-tools/components/tokens";
-import { AppIconArt } from "@/components/AppIconArt";
-import { SITE_ACCENT, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
+import { loadOgCardFonts, OG_CARD_SIZE, OgCard } from "@pixxl-tools/components/og";
+import { SITE_ACCENT, SITE_CARD_DESCRIPTION, SITE_LOCALE, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
 export const alt = `${SITE_NAME} – ${SITE_TAGLINE}`;
-export const size = { height: 630, width: 1200 };
+export const size = OG_CARD_SIZE;
 export const contentType = "image/png";
 
-export default function OpenGraphImage() {
-  const colors = getThemeColors("dark", SITE_ACCENT);
+/** The share card of every gtktsc.com site (library OgCard), with the app icon as its mark. */
+export default async function OpenGraphImage() {
+  const mark = readFileSync(join(process.cwd(), "public", "icon.svg"), "utf8");
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          alignItems: "center",
-          background: colors.background,
-          color: colors.text,
-          display: "flex",
-          gap: 56,
-          height: "100%",
-          padding: 80,
-          width: "100%",
-        }}
-      >
-        <AppIconArt rounded size={220} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div style={{ fontSize: 76, fontWeight: 700, letterSpacing: -2 }}>{SITE_NAME}</div>
-          <div style={{ color: colors["text-muted"], fontSize: 38 }}>{SITE_TAGLINE}</div>
-          <div style={{ color: colors["accent-text"], fontSize: 28 }}>
-            particles-canvas.gtktsc.com
-          </div>
-        </div>
-      </div>
+      <OgCard
+        accent={SITE_ACCENT}
+        description={SITE_CARD_DESCRIPTION}
+        locale={SITE_LOCALE}
+        mark={mark}
+        siteName={SITE_NAME}
+        title={SITE_TAGLINE}
+      />
     ),
-    size
+    { ...size, fonts: await loadOgCardFonts() }
   );
 }

@@ -3,7 +3,7 @@ import { canvasPalette } from "@/features/simulation/renderer/palette";
 
 /** Frames are counted over one second… */
 export const FPS_WINDOW_MS = 1000;
-/** …except for the first reading, so the counter never shows "0 fps" for a second (R2-070). */
+/** …except for the first reading, so the counter never shows "0 fps" for a second. */
 export const FIRST_FPS_WINDOW_MS = 250;
 
 export function calculateFps(frameCount: number, elapsedMs: number) {

@@ -1,5 +1,5 @@
 /**
- * Scales the scene with the canvas (R2-053).
+ * Scales the scene with the canvas.
  *
  * The projection works in CSS pixels around the canvas centre, so at zoom 1
  * the default 400-unit box is ~270 px wide whatever the canvas size: a third

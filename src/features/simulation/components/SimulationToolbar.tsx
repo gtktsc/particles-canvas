@@ -47,7 +47,7 @@ export function SimulationToolbar({
         </Tooltip>
         <Tooltip content={toolbar.stepHint}>
           <IconButton aria-keyshortcuts="." label={toolbar.step} onClick={step} variant="outline">
-            {/* Frame step "▶|" (R2-070), the library's media icon next to Play / Pause. */}
+            {/* Frame step "▶|", the library's media icon next to Play / Pause. */}
             <StepForwardIcon aria-hidden size="sm" />
           </IconButton>
         </Tooltip>

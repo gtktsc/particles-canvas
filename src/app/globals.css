@@ -5,7 +5,7 @@
 :root {
   /* Inter from next/font (app/layout.tsx); pixxl's sans stack puts it first. */
   --pixxl-font-sans-brand: var(--font-inter);
-  /* The default SiteHeader (R2-079): one 64 px row and its border, below the notch. */
+  /* The default SiteHeader: one 64 px row and its border, below the notch. */
   --site-app-bar-height: calc(
     var(--pixxl-space-9) + var(--pixxl-border-width-sm) + env(safe-area-inset-top, 0px)
   );
@@ -21,22 +21,8 @@
   min-block-size: 100dvh;
 }
 
-.site-brand-mark {
-  color: var(--pixxl-color-text);
-  flex: none;
-}
-
-.site-brand-mark-accent {
-  fill: var(--pixxl-color-accent);
-}
-
 .site-main {
   flex: 1 0 auto;
-}
-
-/* Focused by the skip link; the landmark itself needs no ring. */
-.site-main:focus {
-  outline: none;
 }
 
 .site-status-page {
@@ -47,7 +33,7 @@
 
 /*
  * Toolbar and canvas, controls beside them. A Container with the page
- * gutter (inline padding), so its left edge is the header brand's (R2-005).
+ * gutter (inline padding), so its left edge is the header brand's.
  */
 .site-workspace {
   box-sizing: border-box;
@@ -83,7 +69,7 @@
   /*
    * Pointer drags on the canvas fling particles instead of scrolling; on
    * touch screens the canvas is capped below the screen height so the page
-   * still scrolls from beside or below it (R2-018).
+   * still scrolls from beside or below it.
    */
   touch-action: none;
   user-select: none;
@@ -185,8 +171,8 @@
 /*
  * Touch screens, and any bottom-sheet layout: the canvas (which takes
  * every drag) is at most 58 % of the screen height, so a swipe beside or
- * below it scrolls to the About section and the footer (R2-018), and on a
- * phone in landscape the canvas fits on screen (R2-070).
+ * below it scrolls to the About section and the footer, and on a
+ * phone in landscape the canvas fits on screen.
  */
 @media (pointer: coarse), (max-width: 767.98px), (max-height: 30rem) {
   .site-stage {

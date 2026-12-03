@@ -97,7 +97,7 @@ export function createParticleDrawGroups({
 
     if (!projection) continue;
 
-    // In scene units: the frame loop's zoom × canvas fit scales it with the canvas (R2-053).
+    // In scene units: the frame loop's zoom × canvas fit scales it with the canvas.
     const radius = Math.max(2, projection.scale * particle.radius);
 
     if (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getCookieDomain } from "@/lib/cookieDomain";
+import { resolveCookieDomain } from "@pixxl-tools/components";
+import { COOKIE_DOMAIN } from "@/lib/site";
 import { LEGACY_THEME_KEY, LIBRARY_THEME_KEY, migrateLegacyTheme } from "@/lib/themeMigration";
 
 function memoryStorage(entries: Record<string, string> = {}) {
@@ -48,7 +49,7 @@ describe("theme key migration (theme → pixxl-theme)", () => {
   it("moves the old key to pixxl-theme (storage + shared cookie) once and deletes it", () => {
     const storage = memoryStorage({ theme: "dark" });
     const cookies = cookieJar({ theme: "dark" });
-    const options = { domain: getCookieDomain("particles-canvas.gtktsc.com"), secure: true };
+    const options = { domain: resolveCookieDomain(COOKIE_DOMAIN, "particles-canvas.gtktsc.com"), secure: true };
 
     expect(migrateLegacyTheme(storage, cookies, options)).toBe("dark");
     expect(storage.snapshot()).toEqual({ "pixxl-theme": "dark" });
@@ -72,7 +73,7 @@ describe("theme key migration (theme → pixxl-theme)", () => {
     const cookies = cookieJar({ theme: "light" });
 
     expect(
-      migrateLegacyTheme(storage, cookies, { domain: getCookieDomain("localhost"), secure: false }),
+      migrateLegacyTheme(storage, cookies, { domain: resolveCookieDomain(COOKIE_DOMAIN, "localhost"), secure: false }),
     ).toBe("light");
     expect(storage.snapshot()).toEqual({ "pixxl-theme": "light" });
     expect(cookies.writes[0]).toBe("pixxl-theme=light; Path=/; Max-Age=31536000; SameSite=Lax");

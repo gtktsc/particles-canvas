@@ -84,7 +84,7 @@ Known limits: toy units, no SI calibration, no quantum effects, radiation, therm
 
 ## Development
 
-Requires Node 22.
+Requires Node 22.13 or newer (`.nvmrc`).
 
 ```bash
 npm install
@@ -99,12 +99,13 @@ Quality gates: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run bui
 
 - Next.js 16 (App Router) and React 19, TypeScript, Vitest, Playwright, ESLint 9 flat config.
 - [`@pixxl-tools/components`](https://www.npmjs.com/package/@pixxl-tools/components) 0.3 (pixxl) for the shell, controls, theme and design tokens. Only the CSS groups the site renders are imported (`css/core`, `forms`, `data`, `site`, `inspector`, `document`; see `src/app/layout.tsx`).
-- The shell follows the gtktsc.com house rules: the default header with the Light/Dark/System control, one page gutter (header, workspace, About and footer share a left edge), titles from the library's `createTitleTemplate` ("Page – particles-canvas"), the FooterBar credit/licence/source preset and the library 404.
+- The shell follows the gtktsc.com house rules: the default header with the Light/Dark/System control, one page gutter (header, workspace, About and footer share a left edge), titles from the library's `createTitleTemplate` ("Page – particles-canvas"), the FooterBar credit/licence/source preset and the library 404; the library's share card (`OgCard`, 1200×630, its bundled Geist via `loadOgCardFonts`) and security headers (`createSecurityHeaders` from `@pixxl-tools/components/security` in `next.config.ts`); the theme cookie shared across gtktsc.com (`cookieDomain={{ shared: ".gtktsc.com" }}`).
 - Canvas 2D for the scene, with a device-pixel-ratio-aware backing store.
 
 ### Layout
 
-- `src/app` – routes, metadata, icons, manifest, robots, sitemap, not-found and error pages.
+- `src/app` – routes, metadata, manifest, Open Graph image (library `OgCard`), robots, sitemap, not-found and error pages.
+- `public` – app icons: `icon.svg` (the white mark on the violet accent tile, also the header logo) and the `favicon.ico`, PNG and maskable sizes rendered from it.
 - `src/components` – site shell (header, footer) and the about section.
 - `src/features/simulation/model` – settings, force definitions, particles, physics, presets, stats, keyboard shortcuts.
 - `src/features/simulation/renderer` – projection, scene fit, world frame, particles, vectors, frame rate, canvas palette and backing store.

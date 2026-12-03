@@ -14,7 +14,7 @@ type ThemeStorage = Pick<Storage, "getItem" | "removeItem" | "setItem">;
 /** `document` (or a stand-in in tests): read and write `cookie`. */
 type CookieJar = { cookie: string };
 type CookieOptions = {
-  /** `.gtktsc.com` on gtktsc.com hosts (see `getCookieDomain`), else host-only. */
+  /** `.gtktsc.com` on gtktsc.com hosts (`resolveCookieDomain(COOKIE_DOMAIN, host)`), else host-only. */
   domain?: string;
   /** `Secure` attribute; `false` on plain-http localhost. */
   secure: boolean;

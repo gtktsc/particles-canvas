@@ -59,7 +59,7 @@ export function useAnimationLoop({
     if (!physics || !mouse || !world) return;
 
     physics.settings = settings;
-    // The user's zoom times the canvas fit, so the scene fills large canvases (R2-053).
+    // The user's zoom times the canvas fit, so the scene fills large canvases.
     const zoom = settings.zoom * getSceneFitScale(width, height);
     mouse.updateView(zoom, settings.fov, settings.cameraPosition);
 

@@ -4,13 +4,14 @@ import {
   AUTHOR_NAME,
   EXTERNAL_LINKS,
   SITE_DESCRIPTION,
+  SITE_ICONS,
   SITE_NAME,
   SITE_TAGLINE,
   SITE_URL,
 } from "@/lib/site";
 
 /**
- * House title format (R2-019), from the library so every gtktsc.com site
+ * House title format, from the library so every gtktsc.com site
  * matches: "Site – tagline" on the home page, "Page – Site" elsewhere.
  */
 const TITLE_OPTIONS = { tagline: SITE_TAGLINE };
@@ -30,6 +31,13 @@ export function buildRootMetadata(): Metadata {
     authors: [{ name: AUTHOR_NAME, url: EXTERNAL_LINKS.author }],
     creator: AUTHOR_NAME,
     description: SITE_DESCRIPTION,
+    icons: {
+      apple: SITE_ICONS.apple,
+      icon: [
+        { sizes: "32x32", url: SITE_ICONS.favicon },
+        { type: "image/svg+xml", url: SITE_ICONS.svg },
+      ],
+    },
     metadataBase: new URL(SITE_URL),
     openGraph: {
       description: SITE_DESCRIPTION,
