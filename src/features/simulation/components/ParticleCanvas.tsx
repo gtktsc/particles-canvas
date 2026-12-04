@@ -15,7 +15,8 @@ const KEY_SHORTCUTS = "Space K Period R ArrowUp ArrowDown W S";
 /**
  * The simulation canvas: a device-pixel backing store sized to its box,
  * pointer input (mouse, touch, pen), shortcuts, a text alternative, and a
- * frame loop that stops while the tab is hidden.
+ * frame loop that stops while the tab is hidden or the simulation is paused
+ * (then frames are drawn on demand).
  */
 export function ParticleCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -23,10 +24,10 @@ export function ParticleCanvas() {
   const [settings] = useSimulationSettings();
   const actions = useSimulationActions();
   const controller = useSimulationCanvasController();
-  const { moveSelectionDepth, redraw, resizeSelection, resume, start, stop, suspend } =
+  const { moveSelectionDepth, redraw, resizeSelection, resume, start, stop, suspend, wake } =
     controller;
 
-  useCanvasPalette();
+  const paletteKey = useCanvasPalette();
 
   useSimulationShortcuts(canvasRef, {
     moveSelectionDepth,
@@ -88,6 +89,24 @@ export function ParticleCanvas() {
 
     return () => stop();
   }, [start, stop]);
+
+  // A new theme or accent: recolour the frame (the loop may be stopped while paused).
+  useEffect(() => {
+    redraw();
+  }, [paletteKey, redraw]);
+
+  // The selection box follows the pointer, also while paused: one frame per change.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const events = ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerleave"];
+    for (const type of events) canvas.addEventListener(type, wake);
+
+    return () => {
+      for (const type of events) canvas.removeEventListener(type, wake);
+    };
+  }, [wake]);
 
   // No frames (and no physics catch-up) while the tab is in the background.
   useEffect(() => {

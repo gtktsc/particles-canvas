@@ -6,7 +6,7 @@ import {
   SCENE_REFERENCE_SIZE,
 } from "@/features/simulation/renderer/sceneFit";
 
-describe("getSceneFitScale (R2-053)", () => {
+describe("getSceneFitScale", () => {
   it("is 1 at the reference size, measured on the shorter side", () => {
     expect(getSceneFitScale(SCENE_REFERENCE_SIZE, 900)).toBe(1);
     expect(getSceneFitScale(900, SCENE_REFERENCE_SIZE)).toBe(1);

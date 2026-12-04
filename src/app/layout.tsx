@@ -15,6 +15,7 @@ import "@pixxl-tools/components/css/site.css";
 import "@pixxl-tools/components/css/inspector.css";
 import "@pixxl-tools/components/css/document.css";
 import "./globals.css";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteShell } from "@/components/SiteShell";
 import { buildRootMetadata } from "@/lib/metadata";
 import { SITE_ACCENT } from "@/lib/site";
@@ -52,7 +53,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
     >
       <body>
-        <SiteShell year={new Date().getFullYear()}>{children}</SiteShell>
+        <SiteShell footer={<SiteFooter year={new Date().getFullYear()} />}>{children}</SiteShell>
       </body>
     </html>
   );

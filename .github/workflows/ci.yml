@@ -17,15 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      # Until @pixxl-tools 0.3.0 is on npm, package.json points at local tarballs
-      # (file:../pixxl/.release/…) that do not exist on CI runners.
+      # pixxl-local-install: Until @pixxl-tools 0.3.0 is on npm, package.json points at local tarballs
+      # pixxl-local-install: (file:../pixxl/.release/…) that do not exist on CI runners.
       - run: npm ci
 
       - run: npm run lint

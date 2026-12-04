@@ -206,12 +206,23 @@ export function useAnimationLoop({
     mouse.render(ctx, settings.fov, settings.cameraPosition, settings.viewMode);
     ctx.restore();
 
-    refs.requestRef.current = requestAnimationFrame(() => animate(ctx));
+    // Paused, the loop stops after this frame: nothing moves until a setting, the size, the
+    // theme or the pointer changes, and those draw a frame on demand (`wake` / `redraw`).
+    const idle = settings.isPaused;
+    if (idle) {
+      refs.requestRef.current = 0;
+      // no frame rate while no frames run: the readout shows a dash, the canvas nothing
+      refs.smoothedFps.current = 0;
+      refs.frameCount.current = 0;
+    } else {
+      refs.requestRef.current = requestAnimationFrame(() => animate(ctx));
+    }
 
     drawFps(ctx, refs.smoothedFps.current);
 
-    // Readouts are React state: publish them a few times a second, never per frame.
-    if (now - refs.lastStatsTime.current >= STATS_PUBLISH_INTERVAL_MS) {
+    // Readouts are React state: publish them a few times a second, never per frame, and
+    // once more when the loop stops, so they show the last state (after Step, for example).
+    if (idle || now - refs.lastStatsTime.current >= STATS_PUBLISH_INTERVAL_MS) {
       refs.lastStatsTime.current = now;
       const potentialEnergy = physics.estimatePotentialEnergy(particles);
       const probeAcceleration = physics.sampleAccelerationAt(

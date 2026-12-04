@@ -24,6 +24,56 @@ export type BoxDrawModel = {
   projected: Projection[];
 };
 
+/** A text label on the canvas, as a screen rectangle (top left, CSS pixels). */
+export type LabelBox = {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+};
+
+const boxesOverlap = (a: LabelBox, b: LabelBox) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Height of one line of `ctx.font` text (the em box when metrics are unavailable). */
+function labelHeight(ctx: CanvasRenderingContext2D, text: string) {
+  const metrics = ctx.measureText(text);
+  const height = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
+  return Number.isFinite(height) && height > 0 ? height : 12;
+}
+
+/**
+ * Where the label of a marker at `anchor` goes: below right, below left, above left or above
+ * right of it (`gap` px away), the first spot that overlaps none of `avoid`; below right when
+ * every spot is taken.
+ */
+export function placeLabel({
+  anchor,
+  avoid,
+  gap,
+  height,
+  width,
+}: {
+  anchor: { x: number; y: number };
+  avoid: readonly LabelBox[];
+  gap: number;
+  height: number;
+  width: number;
+}): LabelBox {
+  const left = anchor.x - gap - width;
+  const right = anchor.x + gap;
+  const above = anchor.y - gap - height;
+  const below = anchor.y + gap;
+  const spots = [
+    { x: right, y: below },
+    { x: left, y: below },
+    { x: left, y: above },
+    { x: right, y: above },
+  ].map((spot) => ({ ...spot, height, width }));
+
+  return spots.find((spot) => !avoid.some((box) => boxesOverlap(spot, box))) ?? spots[0];
+}
+
 const BOX_EDGES = [
   [0, 1],
   [1, 2],
@@ -213,7 +263,7 @@ export function drawAxes({
   fov: number;
   size: number;
   viewMode: ViewMode;
-}) {
+}): LabelBox[] {
   const axes = [
     { color: canvasPalette.worldAxisX, label: "X", vector: new Vector3(size, 0, 0) },
     { color: canvasPalette.worldAxisY, label: "Y", vector: new Vector3(0, size, 0) },
@@ -227,10 +277,12 @@ export function drawAxes({
     point: center,
     viewMode,
   });
-  if (!origin) return;
+  if (!origin) return [];
 
   ctx.font = canvasPalette.canvasAxisFont;
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
+  const labels: LabelBox[] = [];
 
   for (const axis of axes) {
     const end = projectPoint({
@@ -269,7 +321,16 @@ export function drawAxes({
 
     ctx.fillStyle = axis.color;
     ctx.fillText(axis.label, end.x + 5, end.y - 5);
+    const height = labelHeight(ctx, axis.label);
+    labels.push({
+      height,
+      width: ctx.measureText(axis.label).width,
+      x: end.x + 5,
+      y: end.y - 5 - height / 2,
+    });
   }
+
+  return labels;
 }
 
 export function drawGrid({
@@ -319,12 +380,15 @@ export function drawGrid({
 }
 
 export function drawForceCenter({
+  avoid = [],
   camera,
   center,
   ctx,
   fov,
   viewMode,
 }: {
+  /** Labels already drawn (the axis names): "center" goes where it overlaps none. */
+  avoid?: readonly LabelBox[];
   camera: Vector3;
   center: Vector3;
   ctx: CanvasRenderingContext2D;
@@ -346,8 +410,20 @@ export function drawForceCenter({
   ctx.strokeStyle = canvasPalette.worldCenterStroke;
   ctx.lineWidth = 2;
   ctx.stroke();
+  ctx.save();
   ctx.fillStyle = canvasPalette.worldCenterLabel;
-  ctx.fillText("center", projected.x + 8, projected.y - 8);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  const label = "center";
+  const spot = placeLabel({
+    anchor: projected,
+    avoid,
+    gap: 8,
+    height: labelHeight(ctx, label),
+    width: ctx.measureText(label).width,
+  });
+  ctx.fillText(label, spot.x, spot.y);
+  ctx.restore();
 }
 
 export function drawFieldVectors({

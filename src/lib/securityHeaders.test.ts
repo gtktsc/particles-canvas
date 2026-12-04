@@ -1,6 +1,14 @@
 import { createSecurityHeaders } from "@pixxl-tools/components/security";
 import { describe, expect, it } from "vitest";
-import { getSecurityHeaders } from "../../next.config";
+import { getSecurityHeaderRoutes } from "../../next.config";
+
+/** The headers of the one route (every path). */
+const getSecurityHeaders = (development: boolean) => {
+  const routes = getSecurityHeaderRoutes(development);
+  expect(routes).toHaveLength(1);
+  expect(routes[0].source).toBe("/(.*)");
+  return routes[0].headers;
+};
 
 const headerMap = (development: boolean) =>
   new Map(getSecurityHeaders(development).map(({ key, value }) => [key, value]));

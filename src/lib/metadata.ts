@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { createTitleTemplate, formatHomeTitle } from "@pixxl-tools/components/server";
+import {
+  createSiteMetadata,
+  createTitleTemplate,
+  formatHomeTitle,
+} from "@pixxl-tools/components/server";
 import {
   AUTHOR_NAME,
   EXTERNAL_LINKS,
@@ -19,6 +23,23 @@ const TITLE_OPTIONS = { tagline: SITE_TAGLINE };
 /** "particles-canvas – Interactive 3D particle forces sandbox". */
 export const HOME_TITLE = formatHomeTitle(SITE_NAME, TITLE_OPTIONS);
 
+/** Library metadata builders; only the 404 uses them so far. */
+const site = createSiteMetadata({
+  description: SITE_DESCRIPTION,
+  locale: "en-US",
+  siteName: SITE_NAME,
+  siteUrl: SITE_URL,
+  tagline: SITE_TAGLINE,
+});
+
+/**
+ * 404 head: "Page not found – particles-canvas", noindex, no canonical, and
+ * social cards with that title and no URL (nothing from the home page).
+ */
+export function buildNotFoundMetadata(): Metadata {
+  return site.notFound();
+}
+
 /** Canonical URL on the gtktsc.com subdomain for a path (`/` → `https://…/`). */
 export function toCanonicalUrl(pathname = "/"): string {
   return new URL(pathname, SITE_URL).toString();
@@ -31,11 +52,12 @@ export function buildRootMetadata(): Metadata {
     authors: [{ name: AUTHOR_NAME, url: EXTERNAL_LINKS.author }],
     creator: AUTHOR_NAME,
     description: SITE_DESCRIPTION,
+    // `sizes` matches each file: the .ico holds 16, 32 and 48 px, the SVG scales.
     icons: {
-      apple: SITE_ICONS.apple,
+      apple: [{ sizes: "180x180", type: "image/png", url: SITE_ICONS.apple }],
       icon: [
-        { sizes: "32x32", url: SITE_ICONS.favicon },
-        { type: "image/svg+xml", url: SITE_ICONS.svg },
+        { sizes: "16x16 32x32 48x48", url: SITE_ICONS.favicon },
+        { sizes: "any", type: "image/svg+xml", url: SITE_ICONS.svg },
       ],
     },
     metadataBase: new URL(SITE_URL),

@@ -14,7 +14,7 @@ describe("fps renderer", () => {
     expect(calculateFps(61, 1000)).toBe(61);
   });
 
-  it("takes the first reading after a quarter second, then every second (R2-070)", () => {
+  it("takes the first reading after a quarter second, then every second", () => {
     expect(getFpsWindowMs(0)).toBe(FIRST_FPS_WINDOW_MS);
     expect(getFpsWindowMs(58)).toBe(FPS_WINDOW_MS);
     expect(FIRST_FPS_WINDOW_MS).toBeLessThan(FPS_WINDOW_MS);

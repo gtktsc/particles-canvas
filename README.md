@@ -84,7 +84,7 @@ Known limits: toy units, no SI calibration, no quantum effects, radiation, therm
 
 ## Development
 
-Requires Node 22.13 or newer (`.nvmrc`).
+Requires Node 22.18 or newer (`.nvmrc`).
 
 ```bash
 npm install
@@ -99,7 +99,7 @@ Quality gates: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run bui
 
 - Next.js 16 (App Router) and React 19, TypeScript, Vitest, Playwright, ESLint 9 flat config.
 - [`@pixxl-tools/components`](https://www.npmjs.com/package/@pixxl-tools/components) 0.3 (pixxl) for the shell, controls, theme and design tokens. Only the CSS groups the site renders are imported (`css/core`, `forms`, `data`, `site`, `inspector`, `document`; see `src/app/layout.tsx`).
-- The shell follows the gtktsc.com house rules: the default header with the Light/Dark/System control, one page gutter (header, workspace, About and footer share a left edge), titles from the library's `createTitleTemplate` ("Page – particles-canvas"), the FooterBar credit/licence/source preset and the library 404; the library's share card (`OgCard`, 1200×630, its bundled Geist via `loadOgCardFonts`) and security headers (`createSecurityHeaders` from `@pixxl-tools/components/security` in `next.config.ts`); the theme cookie shared across gtktsc.com (`cookieDomain={{ shared: ".gtktsc.com" }}`).
+- The shell follows the gtktsc.com house rules: the default header with the Light/Dark/System control, one page gutter (header, workspace, About and footer share a left edge), titles from the library's `createTitleTemplate` ("Page – particles-canvas"), the FooterBar credit/licence/source/support preset and the library 404 and `GlobalErrorPage` (`app/global-error.tsx`); the library's share card (`OgCard`, 1200×630, its bundled Geist via `loadOgCardFonts`) and security headers (the `createSecurityHeaderRoutes` recipe from `@pixxl-tools/components/security` in `next.config.ts`); the theme cookie shared across gtktsc.com (`cookieDomain={{ shared: ".gtktsc.com" }}`).
 - Canvas 2D for the scene, with a device-pixel-ratio-aware backing store.
 
 ### Layout
@@ -113,11 +113,15 @@ Quality gates: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run bui
 - `src/features/simulation/hooks` – animation loop, pointer input, shortcuts, theme palette.
 - `e2e` – Playwright tests of the production build (shell, phone scrolling, controls sheet, landscape).
 
-The animation loop never re-renders React per frame: readouts and graphs are published to a small external store four times a second and only the components that show them subscribe.
+The animation loop never re-renders React per frame: readouts and graphs are published to a small external store four times a second and only the components that show them subscribe. While the simulation is paused (or the tab is hidden) the loop stops; a settings change, a resize, a theme change or the pointer draws one frame on demand.
 
+The `vite` override in `package.json` pins vitest's Vite to 7.x, which works around an npm 10 install crash with Vite 8's peer dependencies.
+
+<!-- pixxl-local-install:start -->
 ### pixxl tarballs
 
-Until pixxl 0.3.0 is on npm, `package.json` installs `@pixxl-tools/*` from local tarballs (`file:../pixxl/.release/…`) through `overrides`. Those paths only exist next to a pixxl checkout, so CI installs fail until the dependency points at the registry. The `vite` override pins vitest's Vite to 7.x, which works around an npm 10 install crash with Vite 8's peer dependencies.
+Until pixxl 0.3.0 is on npm, `package.json` installs `@pixxl-tools/*` from local tarballs (`file:../pixxl/.release/…`) through `overrides`. Those paths only exist next to a pixxl checkout, so CI installs fail until the dependency points at the registry.
+<!-- pixxl-local-install:end -->
 
 ## License
 

@@ -36,6 +36,7 @@ export const SITE_ICONS = {
 
 export const EXTERNAL_LINKS = {
   author: "https://gtktsc.com",
-  license: "https://github.com/gtktsc/particles-canvas/blob/main/LICENSE",
+  license: "https://opensource.org/license/mit",
   source: "https://github.com/gtktsc/particles-canvas",
+  support: "https://buymeacoffee.com/gtktsc",
 } as const;

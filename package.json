@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "packageManager": "npm@10.9.8",
   "scripts": {
@@ -21,14 +21,14 @@
   "dependencies": {
     "@pixxl-tools/components": "file:../pixxl/.release/pixxl-tools-components-0.3.0.tgz",
     "next": "16.4.6",
-    "react": "~19.2.9",
-    "react-dom": "~19.2.9"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
-    "@types/react": "~19.2.18",
-    "@types/react-dom": "~19.2.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "typescript": "^6.0.3",

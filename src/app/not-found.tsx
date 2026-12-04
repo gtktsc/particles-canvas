@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import { Container, NotFoundPage } from "@pixxl-tools/components/server";
-import { en } from "@pixxl-tools/components/locales/en";
 import { messages } from "@/i18n/messages";
+import { buildNotFoundMetadata } from "@/lib/metadata";
 
-// The root title template adds " – particles-canvas"; Next adds
-// `<meta name="robots" content="noindex">` to not-found responses itself.
-export const metadata: Metadata = {
-  title: String(en.notFoundPage.title),
-};
+export const metadata: Metadata = buildNotFoundMetadata();
 
 /** The house 404: library heading and copy, "Back to home" plus one site link. */
 export default function NotFound() {

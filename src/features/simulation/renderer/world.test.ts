@@ -4,7 +4,7 @@ import { createDefaultSettings } from "@/features/simulation/model/SimulationSet
 import { Physics } from "@/features/simulation/model/Physics";
 import { Vector3 } from "@/features/simulation/model/Vector3";
 import { projectPoint } from "@/features/simulation/renderer/projection";
-import { createBoxDrawModel } from "@/features/simulation/renderer/world";
+import { createBoxDrawModel, placeLabel } from "@/features/simulation/renderer/world";
 
 describe("world renderer model", () => {
   it("culls points behind the camera plane", () => {
@@ -60,5 +60,18 @@ describe("world renderer model", () => {
     expect(
       Number.isFinite(physics.samplePotentialAt(new Vector3(0.01, 0, 0), "proton"))
     ).toBe(true);
+  });
+
+  it("puts a label below right of its marker, or the next free spot around it", () => {
+    const label = { anchor: { x: 100, y: 100 }, gap: 8, height: 12, width: 40 };
+    expect(placeLabel({ ...label, avoid: [] })).toEqual({ height: 12, width: 40, x: 108, y: 108 });
+
+    // an axis name right below the marker: the label moves to the left
+    const below = { height: 12, width: 10, x: 110, y: 112 };
+    expect(placeLabel({ ...label, avoid: [below] })).toMatchObject({ x: 52, y: 108 });
+
+    // every spot taken: below right
+    const everywhere = { height: 200, width: 200, x: 0, y: 0 };
+    expect(placeLabel({ ...label, avoid: [everywhere] })).toMatchObject({ x: 108, y: 108 });
   });
 });

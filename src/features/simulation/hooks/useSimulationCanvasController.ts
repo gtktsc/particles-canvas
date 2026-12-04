@@ -3,11 +3,38 @@ import {
   useSimulationSettings,
   useSimulationStatsStore,
 } from "@/features/simulation/model/SimulationSettingsContext";
-import { useSimulationRefs } from "@/features/simulation/hooks/useSimulationRefs";
+import { useSimulationRefs, type CanvasRefs } from "@/features/simulation/hooks/useSimulationRefs";
 import { usePointerHandlers } from "@/features/simulation/hooks/usePointerHandlers";
 import { useSimulationInitializer } from "@/features/simulation/hooks/useSimulationInitializer";
 import { useAnimationLoop } from "@/features/simulation/hooks/useAnimationLoop";
 import { createParticles } from "@/features/simulation/model/particles";
+
+type Animate = (_ctx: CanvasRenderingContext2D) => void;
+
+/** The tab is in the background: no frames until it comes back (`resume`). */
+const isHidden = () => document.visibilityState === "hidden";
+
+/**
+ * Schedules a frame when none is pending: restarts the loop after the tab comes back, and
+ * draws on demand while paused (the loop stops then). No catch-up burst of physics steps.
+ */
+function scheduleFrame(refs: CanvasRefs, animate: Animate, resetTimers: () => void) {
+  const ctx = refs.contextRef.current;
+  if (!ctx || refs.requestRef.current !== 0 || isHidden()) return;
+
+  resetTimers();
+  refs.requestRef.current = requestAnimationFrame(() => animate(ctx));
+}
+
+/** Draws one frame now (a resize or a theme change clears or recolours the canvas). */
+function drawFrameNow(refs: CanvasRefs, animate: Animate) {
+  const ctx = refs.contextRef.current;
+  if (!ctx || isHidden()) return;
+
+  cancelAnimationFrame(refs.requestRef.current);
+  refs.requestRef.current = 0;
+  animate(ctx);
+}
 
 export function useSimulationCanvasController() {
   const refs = useSimulationRefs();
@@ -70,41 +97,42 @@ export function useSimulationCanvasController() {
     refs.requestRef.current = 0;
   }, [refs]);
 
-  /** Restarts the frame loop without a catch-up burst of physics steps. */
-  const resume = useCallback(() => {
-    const ctx = refs.contextRef.current;
-    if (!ctx || refs.requestRef.current !== 0) return;
+  const wake = useCallback(
+    () => scheduleFrame(refs, animate, resetTimers),
+    [animate, refs, resetTimers]
+  );
 
-    resetTimers();
-    refs.requestRef.current = requestAnimationFrame(() => animate(ctx));
-  }, [animate, refs, resetTimers]);
+  const redraw = useCallback(() => drawFrameNow(refs, animate), [animate, refs]);
 
-  /** Draws one frame now (after a resize clears the canvas while paused). */
-  const redraw = useCallback(() => {
-    const ctx = refs.contextRef.current;
-    if (!ctx || refs.requestRef.current === 0) return;
-
-    cancelAnimationFrame(refs.requestRef.current);
-    animate(ctx);
-  }, [animate, refs]);
+  // Every settings change (Play, Step, Restart, any control) gets a frame, also while paused.
+  useEffect(() => {
+    wake();
+  }, [settings, wake]);
 
   const moveSelectionDepth = useCallback(
-    (steps: number) => refs.mouseRef.current?.moveDepth(steps),
-    [refs]
+    (steps: number) => {
+      refs.mouseRef.current?.moveDepth(steps);
+      wake();
+    },
+    [refs, wake]
   );
 
   const resizeSelection = useCallback(
-    (steps: number) => refs.mouseRef.current?.resize(steps),
-    [refs]
+    (steps: number) => {
+      refs.mouseRef.current?.resize(steps);
+      wake();
+    },
+    [refs, wake]
   );
 
   return {
     moveSelectionDepth,
     redraw,
     resizeSelection,
-    resume,
+    resume: wake,
     start,
     stop,
     suspend,
+    wake,
   };
 }

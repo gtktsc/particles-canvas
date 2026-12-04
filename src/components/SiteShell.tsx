@@ -2,18 +2,15 @@
 
 import {
   AppMain,
-  FooterBar,
-  resolveCookieDomain,
   SiteHeader,
   SitePreferencesProvider,
   type SiteHeaderLink,
+  type ThemeMigration,
 } from "@pixxl-tools/components";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import {
-  AUTHOR_NAME,
   COOKIE_DOMAIN,
   EXTERNAL_LINKS,
   SITE_ACCENT,
@@ -21,29 +18,11 @@ import {
   SITE_LOCALE,
   SITE_NAME,
 } from "@/lib/site";
-import { migrateLegacyTheme } from "@/lib/themeMigration";
 import { messages } from "@/i18n/messages";
 
-// Once, when this module loads in the browser (before hydration, so the
-// provider then reads the moved value): earlier builds stored the theme under
-// `theme`; the library default `pixxl-theme` is shared by every gtktsc.com site.
-if (typeof window !== "undefined") {
-  try {
-    const theme = migrateLegacyTheme(window.localStorage, document, {
-      domain: resolveCookieDomain(COOKIE_DOMAIN, window.location.hostname),
-      secure: window.location.protocol === "https:",
-    });
-
-    // The theme script ran before the migration; show the moved choice now.
-    if (theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-    }
-  } catch {
-    // Storage blocked: nothing to migrate.
-  }
-}
-
 const shell = messages.shell;
+
+const LEGACY_THEME_MIGRATION: ThemeMigration[] = [{ key: "theme" }];
 
 const HEADER_LINKS: SiteHeaderLink[] = [
   { href: "/#about", id: "about", label: shell.about },
@@ -60,10 +39,10 @@ const HEADER_LINKS: SiteHeaderLink[] = [
  * and the footer share the page gutter as their left edge. The header is the
  * default 65 px house header with the house Light/Dark/System control.
  *
- * `year` comes from the server layout: this shell is a client component, and
- * the static pages must not render the year a visitor's clock gives.
+ * `footer` is rendered on the server by the layout (SiteFooter): it needs no
+ * client state.
  */
-export function SiteShell({ children, year }: { children: ReactNode; year: number }) {
+export function SiteShell({ children, footer }: { children: ReactNode; footer: ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -75,6 +54,9 @@ export function SiteShell({ children, year }: { children: ReactNode; year: numbe
       linkComponent={Link}
       locale={SITE_LOCALE}
       localeCookieName={false}
+      // Earlier builds stored the theme under `theme`; the pre-paint script moves it once to
+      // the library default `pixxl-theme`, shared by every gtktsc.com site.
+      migrateFrom={LEGACY_THEME_MIGRATION}
     >
       <div className="site-shell">
         <SiteHeader
@@ -84,19 +66,13 @@ export function SiteShell({ children, year }: { children: ReactNode; year: numbe
           currentPath={pathname}
           links={HEADER_LINKS}
           // the app icon, as in every gtktsc.com header (links home with the name)
-          logo={<Image alt="" height={32} loading="eager" src={SITE_ICONS.svg} unoptimized width={32} />}
+          logo={SITE_ICONS.svg}
           navLabel={shell.navLabel}
           themeSwitcher
           width="full"
         />
         <AppMain className="site-main">{children}</AppMain>
-        <FooterBar
-          author={{ href: EXTERNAL_LINKS.author, name: AUTHOR_NAME }}
-          copyright={{ owner: AUTHOR_NAME, year }}
-          license={{ href: EXTERNAL_LINKS.license, name: "MIT" }}
-          source={{ href: EXTERNAL_LINKS.source }}
-          width="full"
-        />
+        {footer}
       </div>
     </SitePreferencesProvider>
   );

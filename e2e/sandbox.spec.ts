@@ -40,7 +40,7 @@ async function swipeUp(page: Page, x: number, y: number) {
 }
 
 test.describe("site shell", () => {
-  test("header: the house Light/Dark/System control in a 65 px header (R2-004, R2-079)", async ({ page }) => {
+  test("header: the house Light/Dark/System control in a 65 px header", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto("/");
     await expect(page).toHaveTitle("particles-canvas – Interactive 3D particle forces sandbox");
@@ -61,7 +61,7 @@ test.describe("site shell", () => {
     expect(errors).toEqual([]);
   });
 
-  test("header brand, workspace, About and footer share one left edge (R2-005)", async ({ page }) => {
+  test("header brand, workspace, About and footer share one left edge", async ({ page }) => {
     await page.goto("/");
     const left = async (selector: string) => Math.round((await box(page.locator(selector).first())).x);
     const brand = await left(".pixxl-site-header-brand");
@@ -115,24 +115,51 @@ test.describe("site shell", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   });
 
-  test("footer: credit, licence and source in the gtktsc.com preset (R2-020)", async ({ page }) => {
+  test("a theme saved by earlier builds under `theme` moves to the shared key before the first paint", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem("theme", "dark");
+    });
+    await page.context().clearCookies();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await page.evaluate(() => [localStorage.getItem("pixxl-theme"), localStorage.getItem("theme")])).toEqual([
+      "dark",
+      null,
+    ]);
+    const cookies = await page.context().cookies();
+    expect(cookies.find((cookie) => cookie.name === "pixxl-theme")?.value).toBe("dark");
+  });
+
+  test("footer: credit, licence, source and support in the gtktsc.com preset", async ({ page }) => {
+    const html = await (await page.request.get("/")).text();
+    // rendered on the server: in the HTML before any script runs
+    expect(html).toContain("https://buymeacoffee.com/gtktsc");
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
 
     await expect(footer.getByRole("link", { name: "Bartosz Gryta" })).toHaveAttribute("href", "https://gtktsc.com");
     await expect(footer.getByRole("link", { name: "MIT" })).toHaveAttribute(
       "href",
-      "https://github.com/gtktsc/particles-canvas/blob/main/LICENSE",
+      "https://opensource.org/license/mit",
     );
     await expect(footer.getByRole("link", { name: "Source code" })).toHaveAttribute(
       "href",
       "https://github.com/gtktsc/particles-canvas",
     );
+    await expect(footer.getByRole("link", { name: /^Support this project/ })).toHaveAttribute(
+      "href",
+      "https://buymeacoffee.com/gtktsc",
+    );
     // the family standard: no extra link rows (the author link is the gtktsc.com link)
-    await expect(footer.getByRole("link")).toHaveCount(3);
+    await expect(footer.getByRole("link")).toHaveCount(4);
   });
 
-  test("unknown pages get the house 404 (R2-072, R2-019)", async ({ page }) => {
+  test("unknown pages get the house 404", async ({ page }) => {
     const response = await page.goto("/no-such-page");
     expect(response?.status()).toBe(404);
     await expect(page).toHaveTitle("Page not found – particles-canvas");
@@ -146,7 +173,7 @@ test.describe("site shell", () => {
 });
 
 test.describe("sandbox", () => {
-  test("the frame rate never reads 0 while the first reading is taken (R2-070)", async ({ page }) => {
+  test("the frame rate never reads 0 while the first reading is taken", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto("/");
     const frameRate = page.locator(".pixxl-stat", { hasText: "Frame rate" });
@@ -160,11 +187,46 @@ test.describe("sandbox", () => {
     expect(errors).toEqual([]);
   });
 
-  test("the Step button shows the library frame-step icon, not »» (R2-070)", async ({ page }) => {
+  test("the Step button shows the library frame-step icon, not »»", async ({ page }) => {
     await page.goto("/");
     const step = page.getByRole("button", { name: "Step" });
     // StepForwardIcon "▶|" from @pixxl-tools/components/icons
     await expect(step.locator("path")).toHaveAttribute("d", "M5 5v14l10-7zM16 5h3v14h-3z");
+  });
+
+  test("paused, the canvas draws no frames until something changes", async ({ page }) => {
+    const errors = trackErrors(page);
+    // count animation frames (the frame loop is the page's only user of them)
+    await page.addInitScript(() => {
+      const native = window.requestAnimationFrame.bind(window);
+      const counter = window as unknown as { frames: number };
+      counter.frames = 0;
+      window.requestAnimationFrame = (callback) => {
+        counter.frames += 1;
+        return native(callback);
+      };
+    });
+    const frames = () => page.evaluate(() => (window as unknown as { frames: number }).frames);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    await page.waitForTimeout(300);
+
+    const before = await frames();
+    await page.waitForTimeout(1000);
+    expect(await frames()).toBeLessThanOrEqual(before + 2);
+
+    // the pointer over the canvas draws the selection box: one frame per move
+    const canvas = await box(page.locator(".site-canvas"));
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await expect.poll(frames).toBeGreaterThan(before);
+
+    // Play starts the loop again
+    await page.getByRole("button", { name: "Play" }).click();
+    const playing = await frames();
+    await page.waitForTimeout(500);
+    expect(await frames()).toBeGreaterThan(playing + 10);
+    expect(errors).toEqual([]);
   });
 
   test("controls sit in a side panel on a desktop with a mouse; no sheet trigger", async ({ page }) => {
@@ -178,7 +240,7 @@ test.describe("sandbox", () => {
 });
 
 test.describe("phone", () => {
-  test("@phone the canvas leaves room to scroll the page by touch (R2-018)", async ({ page }) => {
+  test("@phone the canvas leaves room to scroll the page by touch", async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto("/");
     const viewport = page.viewportSize()!;
@@ -201,7 +263,7 @@ test.describe("phone", () => {
     expect(errors).toEqual([]);
   });
 
-  test("@phone the controls sheet opens at 65 % and stays open while the canvas is used (R2-017, R2-074)", async ({
+  test("@phone the controls sheet opens at 65 % and stays open while the canvas is used", async ({
     page,
   }) => {
     await page.goto("/");
@@ -230,7 +292,7 @@ test.describe("phone", () => {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("@landscape the canvas fits on screen and the controls open as a sheet (R2-070)", async ({ page }) => {
+  test("@landscape the canvas fits on screen and the controls open as a sheet", async ({ page }) => {
     await page.goto("/");
     const viewport = page.viewportSize()!;
     const canvas = await box(page.locator(".site-canvas"));

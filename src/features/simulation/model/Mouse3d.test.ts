@@ -18,7 +18,7 @@ describe("Mouse3D selection box", () => {
     expect(mouse.position.y).toBeLessThan(0);
   });
 
-  it("goes back to the canvas centre when the pointer leaves (R2-070)", () => {
+  it("goes back to the canvas centre when the pointer leaves", () => {
     const mouse = createMouse();
     mouse.setScreenPosition(150, 20);
     mouse.clearScreenPosition();
