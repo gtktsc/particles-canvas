@@ -19,7 +19,7 @@
     "check": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
-    "@pixxl-tools/components": "file:../pixxl/.release/pixxl-tools-components-0.3.0.tgz",
+    "@pixxl-tools/components": "^0.3.0",
     "next": "16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -36,14 +36,6 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "vite": "^7.3.8",
-    "@pixxl-tools/components": "file:../pixxl/.release/pixxl-tools-components-0.3.0.tgz",
-    "@pixxl-tools/compare": "file:../pixxl/.release/pixxl-tools-compare-0.3.0.tgz",
-    "@pixxl-tools/canvas": "file:../pixxl/.release/pixxl-tools-canvas-0.3.0.tgz",
-    "@pixxl-tools/cantext": "file:../pixxl/.release/pixxl-tools-cantext-0.3.0.tgz",
-    "@pixxl-tools/candraw": "file:../pixxl/.release/pixxl-tools-candraw-0.3.0.tgz",
-    "@pixxl-tools/cangraph": "file:../pixxl/.release/pixxl-tools-cangraph-0.3.0.tgz",
-    "@pixxl-tools/canchart": "file:../pixxl/.release/pixxl-tools-canchart-0.3.0.tgz",
-    "@pixxl-tools/docs-engine": "file:../pixxl/.release/pixxl-tools-docs-engine-0.3.0.tgz"
+    "vite": "^7.3.8"
   }
 }

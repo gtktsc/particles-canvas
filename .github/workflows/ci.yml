@@ -24,8 +24,6 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # pixxl-local-install: Until @pixxl-tools 0.3.0 is on npm, package.json points at local tarballs
-      # pixxl-local-install: (file:../pixxl/.release/…) that do not exist on CI runners.
       - run: npm ci
 
       - run: npm run lint

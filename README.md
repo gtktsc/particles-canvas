@@ -117,12 +117,6 @@ The animation loop never re-renders React per frame: readouts and graphs are pub
 
 The `vite` override in `package.json` pins vitest's Vite to 7.x, which works around an npm 10 install crash with Vite 8's peer dependencies.
 
-<!-- pixxl-local-install:start -->
-### pixxl tarballs
-
-Until pixxl 0.3.0 is on npm, `package.json` installs `@pixxl-tools/*` from local tarballs (`file:../pixxl/.release/…`) through `overrides`. Those paths only exist next to a pixxl checkout, so CI installs fail until the dependency points at the registry.
-<!-- pixxl-local-install:end -->
-
 ## License
 
 Released under the [MIT License](LICENSE).
