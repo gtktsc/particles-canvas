@@ -9,6 +9,7 @@ import { Vector3 } from "@/features/simulation/model/Vector3";
 
 export type CanvasRefs = {
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  contextRef: RefObject<CanvasRenderingContext2D | null>;
   requestRef: RefObject<number>;
   frameCount: RefObject<number>;
   particlesRef: RefObject<Particle[] | null>;
@@ -29,6 +30,7 @@ export type CanvasRefs = {
 
 export function useSimulationRefs(): CanvasRefs {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const contextRef = useRef<CanvasRenderingContext2D>(null);
   const requestRef = useRef<number>(0);
   const frameCount = useRef<number>(0);
   const particlesRef = useRef<Particle[] | null>(null);
@@ -49,6 +51,7 @@ export function useSimulationRefs(): CanvasRefs {
   return useMemo(
     () => ({
       canvasRef,
+      contextRef,
       requestRef,
       frameCount,
       particlesRef,

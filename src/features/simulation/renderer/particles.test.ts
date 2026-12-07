@@ -6,6 +6,7 @@ import {
 } from "@/features/simulation/renderer/particles";
 import { Particle } from "@/features/simulation/model/Particle";
 import { Vector3 } from "@/features/simulation/model/Vector3";
+import { canvasPalette } from "@/features/simulation/renderer/palette";
 
 const createParticle = (z: number) => {
   const particle = new Particle(100, 100, 100, "proton");
@@ -39,7 +40,7 @@ describe("particle renderer", () => {
         width: 100,
       })
     ).toEqual({
-      "rgba(255, 0, 0, 1)": [
+      [canvasPalette.particleProton]: [
         { collided: false, px: 50, py: 50, radius: 2, scale: 0.5 },
       ],
     });

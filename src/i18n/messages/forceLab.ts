@@ -1,358 +1,346 @@
 export const simulationForceLabMessages = {
-  title: "Forces Lab",
-  subtitle: "Toy units. Real force patterns.",
-  actions: {
-    pause: "Pause",
-    resume: "Resume",
-    step: "Step",
-    resetSimulation: "Reset Simulation",
-    resetForces: "Reset Forces",
-    resetView: "Reset View"
-  },
-  aria: {
-    viewControls: "View controls",
-    currentExample: "Current example",
-    examples: "Examples",
-    forces: "Forces"
-  },
   viewModes: {
     front: "Front",
     top: "Top",
     side: "Side",
-    iso: "Iso"
+    iso: "Isometric",
   },
   overlays: {
     showAxes: "Axes",
     showGrid: "Grid",
-    showFieldVectors: "Field",
-    showPotentialHeatmap: "Potential",
-    showVelocityVectors: "Velocity",
-    showForceVectors: "Force",
-    showParticleLabels: "Labels",
+    showFieldVectors: "Field vectors",
+    showPotentialHeatmap: "Potential heatmap",
+    showVelocityVectors: "Velocity vectors",
+    showForceVectors: "Acceleration vectors",
+    showParticleLabels: "Particle labels",
     showTrails: "Trails",
-    showDepthShading: "Depth",
-    showGraphs: "Graphs",
-    probeEnabled: "Probe"
+    showDepthShading: "Depth shading",
+    showGraphs: "Live graphs",
+    probeEnabled: "Probe",
   },
   selects: {
-    initialLayout: "Initial layout",
-    probeType: "Probe type"
+    initialLayout: "Starting layout",
+    probeType: "Probe particle",
   },
   initialLayouts: {
     random: "Random",
     beam: "Beam",
-    ringOrbit: "Orbit Ring",
-    twoBody: "Two Body",
-    springLine: "Spring Line",
-    gasBox: "Gas Box",
-    fallingColumn: "Falling Column"
+    ringOrbit: "Orbit ring",
+    twoBody: "Two bodies",
+    springLine: "Spring line",
+    gasBox: "Gas box",
+    fallingColumn: "Falling column",
   },
   probeTypes: {
     proton: "Positive",
     electron: "Negative",
-    neutron: "Neutral"
+    neutron: "Neutral",
   },
   fields: {
-    trailLength: "Trail length"
+    trailLength: "Trail length",
+    trailUnit: "frames",
   },
   stats: {
     particles: "Particles",
-    forces: "Forces",
-    fps: "FPS",
-    averageSpeed: "Avg speed",
-    kinetic: "Kinetic",
-    totalEnergy: "Total E",
-    momentum: "Momentum"
+    forces: "Active forces",
+    fps: "Frame rate",
+    averageSpeed: "Average speed",
+    kinetic: "Kinetic energy",
+    totalEnergy: "Total energy",
+    momentum: "Momentum",
   },
   measurements: {
-    ariaLabel: "Measurements",
     title: "Measurements",
-    graphLabel: "Live measurement graphs",
-    potential: "Potential",
-    totalEnergy: "Total E",
+    graphLabel:
+      "Graphs of total energy, average speed, momentum and angular momentum over the last minute",
+    graphEmpty: "The graphs fill in while the simulation runs.",
+    potential: "Potential energy",
+    totalEnergy: "Total energy",
     momentum: "Momentum",
-    angularMomentum: "Angular L",
-    probePoint: "Probe xyz",
-    probeAcceleration: "Probe a",
-    probePotential: "Probe U",
+    angularMomentum: "Angular momentum",
+    probePoint: "Probe position",
+    probeAcceleration: "Probe acceleration",
+    probePotential: "Probe potential energy",
+    probeHint: "Press the canvas to move the probe.",
     series: {
-      totalEnergy: "E",
-      averageSpeed: "v",
-      momentum: "p",
-      angularMomentum: "L"
-    }
+      totalEnergy: "Total energy",
+      averageSpeed: "Average speed",
+      momentum: "Momentum",
+      angularMomentum: "Angular momentum",
+    },
   },
   currentExample: {
-    active: "Active",
-    try: "Try",
+    active: "Active forces",
+    try: "Try changing",
     none: "None",
-    fallbackSliders: "Initial velocity, particle count"
+    fallbackSliders: "The starting layout or the particle counts",
   },
   forceGroups: {
     fields: "Fields",
-    pairForces: "Pair Forces",
+    pairForces: "Pair forces",
     constraints: "Constraints",
-    contacts: "Contacts"
+    contacts: "Contacts",
   },
   forceCard: {
     reset: "Reset",
-    advanced: "Advanced"
+    resetLabel: "Reset {force}",
+    advanced: "Advanced settings",
   },
   forces: {
     centerSpring: {
-      title: "Center Spring",
-      formula: "F = -k x",
-      description: "Pulls particles back toward the selected center point."
+      title: "Center spring",
+      formula: "F = −kx",
+      description: "Pulls particles back toward the force center.",
     },
     uniformField: {
-      title: "Uniform Acceleration",
-      formula: "F = m a",
-      description: "Applies the same acceleration to every particle."
+      title: "Uniform acceleration",
+      formula: "F = ma",
+      description: "Applies the same acceleration to every particle.",
     },
     electricField: {
-      title: "Electric Field",
+      title: "Electric field",
       formula: "F = qE",
-      description: "Positive and negative particles accelerate in opposite directions."
+      description: "Positive and negative particles accelerate in opposite directions.",
     },
     magneticField: {
-      title: "Magnetic Field",
-      formula: "F = q(v x B)",
-      description: "A velocity-dependent sideways force that bends charged paths."
+      title: "Magnetic field",
+      formula: "F = q(v × B)",
+      description: "A sideways force that depends on velocity and bends the paths of charged particles.",
     },
     centralGravity: {
-      title: "Central Inverse-Square",
-      formula: "F = -k m r / (r^2 + e^2)^(3/2)",
-      description: "Attracts particles toward the center like a softened orbital force."
+      title: "Central inverse-square force",
+      formula: "F = −kmr / (r² + ε²)^(3/2)",
+      description: "Attracts particles toward the force center like a softened orbital force.",
     },
     pointChargeField: {
-      title: "Point Charge Field",
-      formula: "F = q k Q r / (r^2 + e^2)^(3/2)",
-      description: "External point charge at the force center."
+      title: "Point charge field",
+      formula: "F = qkQr / (r² + ε²)^(3/2)",
+      description: "A fixed charge at the force center attracts or repels particles by sign.",
     },
     drag: {
       title: "Drag",
-      formula: "F = -c v",
-      description: "Removes energy by pushing opposite to velocity."
+      formula: "F = −cv",
+      description: "Removes energy by pushing against the velocity.",
     },
     charge: {
       title: "Charge",
-      formula: "F = k q1 q2 / (r^2 + e^2)",
-      description: "Like charges repel. Opposite charges attract."
+      formula: "F = kq₁q₂ / (r² + ε²)",
+      description: "Like charges repel; opposite charges attract.",
     },
     gravity: {
       title: "Gravity",
-      formula: "F = G m1 m2 / (r^2 + e^2)",
-      description: "Masses attract each other inside a local range."
+      formula: "F = Gm₁m₂ / (r² + ε²)",
+      description: "Masses attract each other within a limited range.",
     },
     lennardJones: {
       title: "Lennard-Jones",
-      formula: "F = 24e/r (2(s/r)^12 - (s/r)^6)",
-      description: "Short-range repulsion and medium-range attraction."
+      formula: "F = 24ε/r · (2(σ/r)¹² − (σ/r)⁶)",
+      description: "Strong repulsion at short range, gentle attraction at medium range.",
     },
     pairSpring: {
-      title: "Pair Spring",
-      formula: "F = -k(r - L0) - c v_rel",
-      description: "Connects nearby particles with damped Hooke springs."
+      title: "Pair spring",
+      formula: "F = −k(r − L₀) − c·Δv",
+      description: "Links nearby particles with damped Hooke springs.",
     },
     nuclear: {
       title: "Nuclear",
-      formula: "F = k(1 - r/R)",
-      description: "Toy short-range attraction between positive and neutral particles."
+      formula: "F = k(1 − r/R)",
+      description: "A toy short-range attraction between positive and neutral particles.",
     },
     shell: {
-      title: "Shell Constraint",
-      formula: "F = -k(r - R)",
-      description: "Visual-only shell radius for negative particles."
+      title: "Shell constraint",
+      formula: "F = −k(r − R)",
+      description: "Pulls negative particles toward a shell radius. A visual model, not quantum mechanics.",
     },
     fluidDrag: {
-      title: "Fluid Drag",
-      formula: "F = -c1(v-u) - c2|v-u|(v-u)",
-      description: "Moving medium with linear and quadratic drag."
+      title: "Fluid drag",
+      formula: "F = −c₁(v − u) − c₂|v − u|(v − u)",
+      description: "A moving medium with linear and quadratic drag.",
     },
     buoyancy: {
       title: "Buoyancy",
-      formula: "F = rho V g",
-      description: "Toy upward force below the fluid surface."
+      formula: "F = ρVg",
+      description: "A toy upward force below the fluid surface.",
     },
     collision: {
       title: "Collisions",
-      formula: "J = -(1 + e)vn / invMass",
-      description: "Mass-weighted contact response with restitution."
-    }
+      formula: "J = −(1 + e)vₙ / (1/m₁ + 1/m₂)",
+      description: "Mass-weighted contact impulses with restitution.",
+    },
   },
   sliderLabels: {
-    centerSpringStrength: "Spring k",
-    uniformFieldX: "ax",
-    uniformFieldY: "ay",
-    uniformFieldZ: "az",
-    electricFieldX: "Ex",
-    electricFieldY: "Ey",
-    electricFieldZ: "Ez",
-    magneticFieldZ: "Bz",
-    centralGravityStrength: "k",
-    centralGravitySoftening: "Softening",
-    pointChargeStrength: "k",
-    pointChargeAmount: "Q",
-    pointChargeSoftening: "Softening",
-    dragStrength: "Drag c",
-    chargeStrength: "Strength",
-    chargeSoftening: "Softening",
+    centerSpringStrength: "Spring constant (k)",
+    uniformFieldX: "Acceleration X",
+    uniformFieldY: "Acceleration Y",
+    uniformFieldZ: "Acceleration Z",
+    electricFieldX: "Field X",
+    electricFieldY: "Field Y",
+    electricFieldZ: "Field Z",
+    magneticFieldZ: "Field Z",
+    centralGravityStrength: "Strength (k)",
+    centralGravitySoftening: "Softening (ε)",
+    pointChargeStrength: "Strength (k)",
+    pointChargeAmount: "Center charge (Q)",
+    pointChargeSoftening: "Softening (ε)",
+    dragStrength: "Drag coefficient (c)",
+    chargeStrength: "Strength (k)",
+    chargeSoftening: "Softening (ε)",
     chargeRange: "Range",
-    gravityStrength: "G",
-    gravitySoftening: "Softening",
+    gravityStrength: "Gravitational constant (G)",
+    gravitySoftening: "Softening (ε)",
     gravityRange: "Range",
-    lennardJonesStrength: "Epsilon",
-    lennardJonesRadius: "Sigma",
+    lennardJonesStrength: "Well depth (ε)",
+    lennardJonesRadius: "Spacing (σ)",
     lennardJonesRange: "Range",
-    pairSpringStrength: "Spring k",
-    pairSpringRestLength: "Rest length",
-    pairSpringDamping: "Damping c",
+    pairSpringStrength: "Spring constant (k)",
+    pairSpringRestLength: "Rest length (L₀)",
+    pairSpringDamping: "Damping (c)",
     pairSpringRange: "Range",
-    nuclearStrength: "Strength",
-    nuclearRange: "Range",
-    shellConstraintK: "Shell k",
-    defaultElectronRadius: "Default radius",
-    fluidDragLinear: "Linear c1",
-    fluidDragQuadratic: "Quadratic c2",
-    mediumVelocityX: "Wind X",
-    mediumVelocityY: "Wind Y",
-    mediumVelocityZ: "Wind Z",
-    buoyancyDensity: "Density",
-    buoyancyStrength: "g",
-    fluidSurfaceY: "Surface Y"
+    nuclearStrength: "Strength (k)",
+    nuclearRange: "Range (R)",
+    shellConstraintK: "Stiffness (k)",
+    defaultElectronRadius: "Shell radius (R)",
+    fluidDragLinear: "Linear drag (c₁)",
+    fluidDragQuadratic: "Quadratic drag (c₂)",
+    mediumVelocityX: "Medium velocity X",
+    mediumVelocityY: "Medium velocity Y",
+    mediumVelocityZ: "Medium velocity Z",
+    buoyancyDensity: "Fluid density (ρ)",
+    buoyancyStrength: "Strength (g)",
+    fluidSurfaceY: "Surface height (y)",
   },
   examples: {
     none: {
-      title: "Free Motion",
-      description: "Free particles. Useful baseline.",
+      title: "Free motion",
+      description: "No forces: a baseline to compare against.",
       formula: "v = constant",
-      whatToNotice: "Particles keep moving in straight lines until a wall or impulse changes them."
+      whatToNotice: "Particles keep moving in straight lines until a wall or an impulse changes them.",
     },
     constantAcceleration: {
-      title: "Constant Acceleration",
-      description: "Uniform acceleration bends all paths the same way.",
-      formula: "F = m a",
-      whatToNotice: "Mass cancels because F = ma, so every particle gets the same acceleration."
+      title: "Constant acceleration",
+      description: "Uniform acceleration bends every path the same way.",
+      formula: "F = ma",
+      whatToNotice: "Mass cancels because F = ma, so every particle gets the same acceleration.",
     },
     spring: {
-      title: "Damped Spring",
-      description: "Center spring plus drag.",
-      formula: "F = -k x - c v",
-      whatToNotice: "The spring pulls toward equilibrium. Drag shrinks the oscillation over time."
+      title: "Damped spring",
+      description: "A center spring with drag.",
+      formula: "F = −kx − cv",
+      whatToNotice: "The spring pulls toward equilibrium; drag shrinks the oscillation over time.",
     },
     electricFieldDeflection: {
-      title: "Electric Field Deflection",
+      title: "Electric field deflection",
       description: "Positive and negative particles curve in opposite directions.",
       formula: "F = qE",
-      whatToNotice: "The sign of q changes force direction; neutral particles would ignore the field."
+      whatToNotice: "The sign of q sets the direction of the force; neutral particles ignore the field.",
     },
     magneticCircularMotion: {
-      title: "Magnetic Circular Motion",
+      title: "Magnetic circular motion",
       description: "Charged particles bend sideways in a magnetic field.",
-      formula: "F = q(v x B)",
-      whatToNotice: "Magnetic force stays perpendicular to velocity, bending direction more than speed."
+      formula: "F = q(v × B)",
+      whatToNotice: "The magnetic force stays perpendicular to the velocity, so it changes direction more than speed.",
     },
     orbitAttempt: {
-      title: "Orbit Attempt",
+      title: "Orbit attempt",
       description: "Softened inverse-square attraction around the center.",
-      formula: "F = -k m r / (r^2 + e^2)^(3/2)",
-      whatToNotice: "Initial velocity decides whether particles fall inward, loop, or escape."
+      formula: "F = −kmr / (r² + ε²)^(3/2)",
+      whatToNotice: "The starting velocity decides whether particles fall inward, loop or escape.",
     },
     pointChargeField: {
-      title: "Point Charge Field",
-      description: "External center charge bends charged particles.",
-      formula: "F = q k Q r / (r^2 + e^2)^(3/2)",
-      whatToNotice: "Changing Q flips which sign is attracted and which sign is repelled."
+      title: "Point charge field",
+      description: "A fixed charge at the center bends the paths of charged particles.",
+      formula: "F = qkQr / (r² + ε²)^(3/2)",
+      whatToNotice: "Changing the sign of Q swaps which particles are attracted and which are repelled.",
     },
     springChain: {
-      title: "Spring Chain",
+      title: "Spring chain",
       description: "Nearby particles linked by damped springs.",
-      formula: "F = -k(r - L0) - c v_rel",
-      whatToNotice: "Energy trades between motion and spring stretch while damping removes it."
+      formula: "F = −k(r − L₀) − c·Δv",
+      whatToNotice: "Energy moves between motion and spring stretch while damping removes it.",
     },
     orbitRing: {
-      title: "Orbit Ring",
+      title: "Orbit ring",
       description: "Particles start in a ring with tangential velocity.",
-      formula: "F = -k m r / (r^2 + e^2)^(3/2)",
-      whatToNotice: "Small speed changes decide between falling inward and escaping outward."
+      formula: "F = −kmr / (r² + ε²)^(3/2)",
+      whatToNotice: "Small changes in speed decide between falling inward and escaping outward.",
     },
     twoBodyAttempt: {
-      title: "Two-Body Attempt",
+      title: "Two-body attempt",
       description: "Two particles orbit the same softened center.",
-      formula: "F = -k m r / (r^2 + e^2)^(3/2)",
-      whatToNotice: "This is a central-force model, not full mutual orbital gravity."
+      formula: "F = −kmr / (r² + ε²)^(3/2)",
+      whatToNotice: "This is a central-force model, not full mutual orbital gravity.",
     },
     viscousMedium: {
-      title: "Viscous Medium",
-      description: "Particles slow toward the surrounding medium velocity.",
-      formula: "F = -c1(v-u) - c2|v-u|(v-u)",
-      whatToNotice: "Linear drag dominates slow motion; quadratic drag grows quickly at high speed."
+      title: "Viscous medium",
+      description: "Particles slow toward the velocity of the surrounding medium.",
+      formula: "F = −c₁(v − u) − c₂|v − u|(v − u)",
+      whatToNotice: "Linear drag dominates slow motion; quadratic drag grows quickly at high speed.",
     },
     windTunnel: {
-      title: "Wind Tunnel",
-      description: "Moving medium pushes a beam of particles sideways.",
-      formula: "F = -c1(v-u) - c2|v-u|(v-u)",
-      whatToNotice: "Particles tend toward the medium velocity instead of simply stopping."
+      title: "Wind tunnel",
+      description: "A moving medium pushes a beam of particles sideways.",
+      formula: "F = −c₁(v − u) − c₂|v − u|(v − u)",
+      whatToNotice: "Particles approach the velocity of the medium instead of simply stopping.",
     },
     buoyantRise: {
-      title: "Buoyant Rise",
-      description: "Gravity-like acceleration competes with buoyancy and drag.",
-      formula: "F = m a + rho V g - drag",
-      whatToNotice: "Below the surface, buoyancy can overcome downward acceleration."
+      title: "Buoyant rise",
+      description: "Downward acceleration competes with buoyancy and drag.",
+      formula: "F = ma + ρVg − drag",
+      whatToNotice: "Below the surface, buoyancy can overcome the downward acceleration.",
     },
     energyExchange: {
-      title: "Energy Exchange",
-      description: "Spring potential and kinetic energy trade back and forth.",
-      formula: "E = K + U_spring",
-      whatToNotice: "With damping off, total energy stays more stable than either part alone."
+      title: "Energy exchange",
+      description: "Spring potential energy and kinetic energy trade back and forth.",
+      formula: "E = K + U (spring)",
+      whatToNotice: "With damping off, total energy stays steadier than either part on its own.",
     },
     chargeDipole: {
-      title: "Charge Dipole",
-      description: "Equal positive and negative counts under charge force.",
-      formula: "F = k q1 q2 / (r^2 + e^2)",
-      whatToNotice: "Opposite signs pull together while like signs push apart."
+      title: "Charge dipole",
+      description: "Equal numbers of positive and negative particles under the charge force.",
+      formula: "F = kq₁q₂ / (r² + ε²)",
+      whatToNotice: "Opposite signs pull together while like signs push apart.",
     },
     chargeAttraction: {
-      title: "Charge Attraction",
+      title: "Charge attraction",
       description: "Opposite charges pull together.",
-      formula: "F = k q1 q2 / (r^2 + e^2)",
-      whatToNotice: "Equal and opposite pair forces conserve total momentum."
+      formula: "F = kq₁q₂ / (r² + ε²)",
+      whatToNotice: "Equal and opposite pair forces conserve total momentum.",
     },
     chargeRepulsion: {
-      title: "Charge Repulsion",
+      title: "Charge repulsion",
       description: "Like charges spread apart.",
-      formula: "F = k q1 q2 / (r^2 + e^2)",
-      whatToNotice: "Like charges move apart until other constraints or walls redirect them."
+      formula: "F = kq₁q₂ / (r² + ε²)",
+      whatToNotice: "Like charges move apart until walls or other constraints redirect them.",
     },
     gravityCluster: {
-      title: "Gravity Cluster",
+      title: "Gravity cluster",
       description: "Masses gather into a cluster.",
-      formula: "F = G m1 m2 / (r^2 + e^2)",
-      whatToNotice: "Pair gravity is always attractive; drag helps the cluster settle."
+      formula: "F = Gm₁m₂ / (r² + ε²)",
+      whatToNotice: "Pair gravity always attracts; drag helps the cluster settle.",
     },
     lennardJonesGas: {
-      title: "Lennard-Jones Gas",
-      description: "Particles settle around preferred spacing.",
-      formula: "F = 24e/r (2(s/r)^12 - (s/r)^6)",
-      whatToNotice: "Repulsion prevents overlap; attraction creates a preferred spacing."
+      title: "Lennard-Jones gas",
+      description: "Particles settle at a preferred spacing.",
+      formula: "F = 24ε/r · (2(σ/r)¹² − (σ/r)⁶)",
+      whatToNotice: "Repulsion prevents overlap; attraction creates a preferred spacing.",
     },
     nuclearCore: {
-      title: "Nuclear Core",
+      title: "Nuclear core",
       description: "Short-range attraction competes with charge repulsion.",
-      formula: "F_nuclear = k(1 - r/R)",
-      whatToNotice: "Nuclear attraction acts only at short range, while charge repulsion reaches farther."
+      formula: "F = k(1 − r/R)",
+      whatToNotice: "The nuclear force acts only at short range, while charge repulsion reaches farther.",
     },
     collisionMomentum: {
-      title: "Collision Momentum",
+      title: "Collision momentum",
       description: "Contact impulses exchange momentum.",
-      formula: "J = -(1 + e)vn / invMass",
-      whatToNotice: "The lighter-looking motion changes more, but total momentum is approximately conserved."
+      formula: "J = −(1 + e)vₙ / (1/m₁ + 1/m₂)",
+      whatToNotice: "Lighter particles change velocity more, but total momentum is approximately conserved.",
     },
     fullMix: {
-      title: "Full Mix",
-      description: "All visible forces enabled.",
+      title: "Full mix",
+      description: "Every force turned on at once.",
       formula: "Combined toy model",
-      whatToNotice: "Useful stress test, not a clean lesson: many forces compete at once."
-    }
-  }
+      whatToNotice: "A stress test rather than a clean lesson: many forces compete at once.",
+    },
+  },
 } as const;

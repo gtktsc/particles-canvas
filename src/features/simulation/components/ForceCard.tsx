@@ -1,14 +1,17 @@
 "use client";
 
-import { SliderControl } from "@/features/simulation/components/SliderControl";
+import { Accordion, Button, Code, Switch, Text } from "@pixxl-tools/components";
+import { formatMessage } from "@pixxl-tools/components/server";
+import { ValueSlider } from "@/features/simulation/components/ValueSlider";
 import type {
   ForceDefinition,
   ForceEnabledKey,
   ForceScalarSettingKey,
+  ForceSlider,
 } from "@/features/simulation/model/forceTypes";
 import type { SimulationSettings } from "@/features/simulation/model/SimulationSettingsContext";
-import { useMessages } from "@/i18n/MessagesProvider";
-import styles from "@/features/simulation/components/ControlPanel.module.css";
+import { FORCE_SLIDER_UNITS } from "@/features/simulation/model/units";
+import { messages } from "@/i18n/messages";
 
 type ForceCardProps = {
   force: ForceDefinition;
@@ -18,6 +21,8 @@ type ForceCardProps = {
   settings: SimulationSettings;
 };
 
+const forceLab = messages.simulation.forceLab;
+
 export function ForceCard({
   force,
   onReset,
@@ -25,53 +30,56 @@ export function ForceCard({
   onToggle,
   settings,
 }: ForceCardProps) {
-  const { messages } = useMessages();
-  const forceLab = messages.simulation.forceLab;
   const forceCopy = forceLab.forces[force.id];
   const enabled = Boolean(settings[force.enabledKey]);
   const primarySliders = force.sliders.filter((slider) => !slider.advanced);
   const advancedSliders = force.sliders.filter((slider) => slider.advanced);
-  const renderSlider = (slider: (typeof force.sliders)[number]) => (
-    <SliderControl
-      config={slider}
+  const renderSlider = (slider: ForceSlider) => (
+    <ValueSlider
       disabled={!enabled}
       key={slider.key}
       label={forceLab.sliderLabels[slider.key]}
-      onChange={(value) => onScalarChange(slider.key, value)}
+      max={slider.max}
+      min={slider.min}
+      onValueChange={(value) => onScalarChange(slider.key, value)}
+      step={slider.step}
+      unit={FORCE_SLIDER_UNITS[slider.key]}
       value={Number(settings[slider.key])}
     />
   );
 
   return (
-    <article className={styles.forceCard}>
-      <header className={styles.forceHeader}>
-        <label className={styles.toggle}>
-          <input
-            checked={enabled}
-            onChange={(event) => onToggle(force.enabledKey, event.target.checked)}
-            type="checkbox"
-          />
-          <span>{forceCopy.title}</span>
-        </label>
-        <button
-          className={styles.smallButton}
+    <article className="site-force-card" data-enabled={enabled || undefined}>
+      <div className="site-force-card-header">
+        <Switch
+          checked={enabled}
+          label={forceCopy.title}
+          onCheckedChange={(checked) => onToggle(force.enabledKey, checked)}
+        />
+        <Button
+          aria-label={formatMessage(forceLab.forceCard.resetLabel, {
+            force: forceCopy.title,
+          })}
           onClick={() => onReset(force)}
-          type="button"
+          size="sm"
+          variant="ghost"
         >
           {forceLab.forceCard.reset}
-        </button>
-      </header>
-
-      <div className={styles.formula}>{forceCopy.formula}</div>
-      <p className={styles.description}>{forceCopy.description}</p>
-
+        </Button>
+      </div>
+      <Code className="site-formula">{forceCopy.formula}</Code>
+      <Text size="sm" tone="muted">
+        {forceCopy.description}
+      </Text>
       {primarySliders.map(renderSlider)}
-
       {advancedSliders.length > 0 ? (
-        <details className={styles.advancedControls}>
-          <summary>{forceLab.forceCard.advanced}</summary>
-          {advancedSliders.map(renderSlider)}
-        </details>
+        <Accordion
+          className="site-advanced"
+          headingLevel={4}
+          title={forceLab.forceCard.advanced}
+        >
+          <div className="site-control-stack">{advancedSliders.map(renderSlider)}</div>
+        </Accordion>
       ) : null}
     </article>
   );

@@ -48,18 +48,19 @@ export function drawSimulationOverlays({
     viewMode: settings.viewMode,
   });
 
-  if (settings.showAxes) {
-    drawAxes({
-      camera: settings.cameraPosition,
-      center: settings.forceCenterPoint,
-      ctx,
-      fov: settings.fov,
-      size: Math.min(120, gridSize),
-      viewMode: settings.viewMode,
-    });
-  }
+  const axisLabels = settings.showAxes
+    ? drawAxes({
+        camera: settings.cameraPosition,
+        center: settings.forceCenterPoint,
+        ctx,
+        fov: settings.fov,
+        size: Math.min(120, gridSize),
+        viewMode: settings.viewMode,
+      })
+    : [];
 
   drawForceCenter({
+    avoid: axisLabels,
     camera: settings.cameraPosition,
     center: settings.forceCenterPoint,
     ctx,

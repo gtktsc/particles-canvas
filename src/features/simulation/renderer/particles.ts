@@ -5,8 +5,7 @@ import {
   getViewDepth,
   projectPoint,
 } from "@/features/simulation/renderer/projection";
-import { baseTheme } from "@/theme/theme";
-import { rgba } from "@/theme/utils";
+import { canvasPalette, rgba } from "@/features/simulation/renderer/palette";
 
 export type ParticleDrawCommand = {
   collided: boolean;
@@ -45,9 +44,9 @@ function getParticleLabel(particle: Particle) {
 }
 
 function getParticleBaseColor(particle: Particle) {
-  if (particle.charge === -1) return baseTheme.color.particleElectron;
-  if (particle.charge === 1) return baseTheme.color.particleProton;
-  return baseTheme.color.particleNeutron;
+  if (particle.charge === -1) return canvasPalette.particleElectron;
+  if (particle.charge === 1) return canvasPalette.particleProton;
+  return canvasPalette.particleNeutron;
 }
 
 function getDepthColor(particle: Particle, scale: number, showDepthShading: boolean) {
@@ -56,12 +55,12 @@ function getDepthColor(particle: Particle, scale: number, showDepthShading: bool
   const alpha = Math.max(0.42, Math.min(1, 0.35 + scale * 0.75));
 
   if (particle.charge === -1) {
-    return rgba(baseTheme.color.particleDepthElectronRgb, alpha);
+    return rgba(canvasPalette.particleDepthElectronRgb, alpha);
   }
   if (particle.charge === 1) {
-    return rgba(baseTheme.color.particleDepthProtonRgb, alpha);
+    return rgba(canvasPalette.particleDepthProtonRgb, alpha);
   }
-  return rgba(baseTheme.color.particleDepthNeutronRgb, alpha);
+  return rgba(canvasPalette.particleDepthNeutronRgb, alpha);
 }
 
 export function createParticleDrawGroups({
@@ -98,6 +97,7 @@ export function createParticleDrawGroups({
 
     if (!projection) continue;
 
+    // In scene units: the frame loop's zoom × canvas fit scales it with the canvas.
     const radius = Math.max(2, projection.scale * particle.radius);
 
     if (
@@ -143,7 +143,7 @@ export function drawParticleGroups(
 
       ctx.beginPath();
       ctx.arc(px, py, radius + 4, 0, Math.PI * 2);
-      ctx.strokeStyle = baseTheme.color.particleCollisionRing;
+      ctx.strokeStyle = canvasPalette.particleCollisionRing;
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
@@ -161,8 +161,8 @@ export function drawParticleGroups(
     for (const { label, px, py, radius } of group) {
       if (!label) continue;
 
-      ctx.fillStyle = baseTheme.color.particleLabel;
-      ctx.font = baseTheme.typography.canvasLabelFont;
+      ctx.fillStyle = canvasPalette.particleLabel;
+      ctx.font = canvasPalette.canvasLabelFont;
       ctx.fillText(label, px + radius + 4, py - radius - 2);
     }
   }
@@ -315,7 +315,7 @@ export function drawParticleTrails({
       }
     }
 
-    ctx.strokeStyle = baseTheme.color.particleTrail;
+    ctx.strokeStyle = canvasPalette.particleTrail;
     ctx.stroke();
   }
 }

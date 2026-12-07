@@ -9,7 +9,7 @@ import {
   MAX_SPEED,
 } from "@/features/simulation/model/physicsConstants";
 import { Vector3 } from "@/features/simulation/model/Vector3";
-import { baseTheme } from "@/theme/theme";
+import { canvasPalette } from "@/features/simulation/renderer/palette";
 
 let particleIdCounter = 0;
 export type Charge = -1 | 0 | 1;
@@ -161,11 +161,11 @@ export class Particle {
     )
       return null;
 
-    let chargeColor: string = baseTheme.color.particleNeutron;
+    let chargeColor: string = canvasPalette.particleNeutron;
     if (this.charge === -1) {
-      chargeColor = baseTheme.color.particleElectron;
+      chargeColor = canvasPalette.particleElectron;
     } else if (this.charge === 1) {
-      chargeColor = baseTheme.color.particleProton;
+      chargeColor = canvasPalette.particleProton;
     }
 
     return { px, py, scale, radius, color: chargeColor };

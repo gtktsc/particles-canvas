@@ -1,10 +1,489 @@
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-  background: var(--color-canvas-background, black);
+/*
+ * Site-only styles. Everything else comes from @pixxl-tools/components;
+ * values use --pixxl-* tokens and site-only properties use --site-*.
+ */
+:root {
+  /* Inter from next/font (app/layout.tsx); pixxl's sans stack puts it first. */
+  --pixxl-font-sans-brand: var(--font-inter);
+  /* The default SiteHeader: one 64 px row and its border, below the notch. */
+  --site-app-bar-height: calc(
+    var(--pixxl-space-9) + var(--pixxl-border-width-sm) + env(safe-area-inset-top, 0px)
+  );
+  --site-inspector-width: 23rem;
+  --site-gutter: var(--pixxl-space-3);
 }
 
-* {
+/* ------------------------------------------------------------------ shell */
+
+.site-shell {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+.site-main {
+  flex: 1 0 auto;
+}
+
+.site-status-page {
+  padding-block: var(--pixxl-space-6) var(--pixxl-space-9);
+}
+
+/* -------------------------------------------------------------- workspace */
+
+/*
+ * Toolbar and canvas, controls beside them. A Container with the page
+ * gutter (inline padding), so its left edge is the header brand's.
+ */
+.site-workspace {
   box-sizing: border-box;
+  display: grid;
+  gap: var(--site-gutter);
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--site-gutter);
+}
+
+.site-stage-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--site-gutter);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.site-stage {
+  background: var(--pixxl-color-surface);
+  border: var(--pixxl-border-width-sm) solid var(--pixxl-color-border);
+  border-radius: var(--pixxl-radius-lg);
+  flex: 1 1 auto;
+  min-block-size: 14rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.site-canvas {
+  block-size: 100%;
+  cursor: crosshair;
+  display: block;
+  inline-size: 100%;
+  /*
+   * Pointer drags on the canvas fling particles instead of scrolling; on
+   * touch screens the canvas is capped below the screen height so the page
+   * still scrolls from beside or below it.
+   */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.site-canvas[data-probe] {
+  cursor: cell;
+}
+
+.site-canvas:focus-visible {
+  border-radius: var(--pixxl-radius-lg);
+  outline: var(--pixxl-focus-ring-width) solid var(--pixxl-color-focus);
+  outline-offset: calc(-1 * var(--pixxl-focus-ring-width) - 2px);
+}
+
+.site-toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pixxl-space-2);
+  min-inline-size: 0;
+}
+
+.site-toolbar-actions {
+  align-items: center;
+  display: flex;
+  gap: var(--pixxl-space-2);
+}
+
+.site-play-button {
+  min-inline-size: 6.5rem;
+}
+
+.site-toolbar-status {
+  align-items: center;
+  display: flex;
+  flex: 1 1 8rem;
+  gap: var(--pixxl-space-2);
+  min-inline-size: 0;
+}
+
+.site-toolbar-experiment {
+  min-inline-size: 0;
+}
+
+.site-motion-notice {
+  flex: none;
+}
+
+/* Leads past the canvas to the About section where the canvas is capped. */
+.site-about-link {
+  align-items: center;
+  align-self: end;
+  display: none;
+  font-size: var(--pixxl-font-size-sm);
+  gap: var(--pixxl-space-1);
+}
+
+/*
+ * Phones: actions and the Controls button share the first row, the status
+ * gets its own (focus order is unchanged: the status holds no controls).
+ */
+@media (max-width: 767.98px) {
+  .site-controls-trigger {
+    margin-inline-start: auto;
+    order: 1;
+  }
+
+  .site-toolbar-status {
+    flex-basis: 100%;
+    order: 2;
+  }
+}
+
+/*
+ * Mouse and trackpad from 768 px wide and over 30rem tall: the workspace
+ * fills the first screen with the controls in a side panel. Below that
+ * width or height the library's ResponsiveInspectorPanel turns into a
+ * bottom sheet (its own breakpoints), opened from the toolbar.
+ */
+@media (min-width: 768px) and (min-height: 30.0625rem) {
+  .site-workspace {
+    grid-template-columns: minmax(0, 1fr) var(--site-inspector-width);
+  }
+
+  .site-controls-trigger {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 30.0625rem) and (pointer: fine) {
+  .site-workspace {
+    block-size: calc(100dvh - var(--site-app-bar-height));
+    min-block-size: 24rem;
+  }
+}
+
+/*
+ * Touch screens, and any bottom-sheet layout: the canvas (which takes
+ * every drag) is at most 58 % of the screen height, so a swipe beside or
+ * below it scrolls to the About section and the footer, and on a
+ * phone in landscape the canvas fits on screen.
+ */
+@media (pointer: coarse), (max-width: 767.98px), (max-height: 30rem) {
+  .site-stage {
+    block-size: min(58svh, 36rem);
+    flex: none;
+  }
+
+  .site-about-link {
+    display: inline-flex;
+  }
+
+  /* Inline side panel: as tall as the toolbar and canvas, scrolling inside. */
+  .site-inspector.pixxl-inspector-panel {
+    contain: size;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --site-inspector-width: 25rem;
+  }
+}
+
+/* The side panel scrolls on its own so the canvas stays in view. */
+.site-inspector.pixxl-inspector-panel {
+  align-content: start;
+  gap: 0;
+  max-block-size: 100%;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.site-inspector > .pixxl-inspector-header {
+  background: var(--pixxl-color-surface);
+  border-block-end: var(--pixxl-border-width-sm) solid var(--pixxl-color-border);
+  inset-block-start: 0;
+  padding: var(--pixxl-space-3) var(--pixxl-space-4);
+  position: sticky;
+  z-index: 1;
+}
+
+.site-inspector > section {
+  padding: var(--pixxl-space-4);
+}
+
+/* ------------------------------------------------------------ panel parts */
+
+.site-panel-content {
+  display: grid;
+  gap: var(--pixxl-space-5);
+  min-inline-size: 0;
+}
+
+.site-experiment,
+.site-readouts-section {
+  display: grid;
+  gap: var(--pixxl-space-2);
+}
+
+.site-eyebrow {
+  font-weight: var(--pixxl-font-weight-medium);
+}
+
+.site-formula {
+  justify-self: start;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.site-experiment-meta .pixxl-data-list-row,
+.site-numbers .pixxl-data-list-row {
+  grid-template-columns: minmax(7.5rem, 0.45fr) 1fr;
+}
+
+.site-experiment-meta,
+.site-numbers {
+  font-size: var(--pixxl-font-size-sm);
+}
+
+.site-readouts {
+  display: grid;
+  gap: var(--pixxl-space-2);
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+}
+
+.site-readouts .pixxl-stat {
+  box-shadow: none;
+  padding: var(--pixxl-space-2) var(--pixxl-space-3);
+}
+
+.site-readouts .pixxl-stat strong {
+  font-size: var(--pixxl-font-size-lg);
+  font-weight: var(--pixxl-font-weight-semibold);
+  white-space: nowrap;
+}
+
+.site-unit {
+  color: var(--pixxl-color-text-muted);
+  font-size: var(--pixxl-font-size-caption);
+  font-weight: var(--pixxl-font-weight-regular);
+  margin-inline-start: 0.25em;
+}
+
+/* Live numbers keep their width while they change. */
+.site-readouts,
+.site-numbers dd,
+.site-slider-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.site-control-stack,
+.site-control-group {
+  display: grid;
+  gap: var(--pixxl-space-3);
+  min-inline-size: 0;
+}
+
+.site-control-group + .site-control-group {
+  border-block-start: var(--pixxl-border-width-sm) solid var(--pixxl-color-border);
+  padding-block-start: var(--pixxl-space-3);
+}
+
+.site-control-group-title {
+  color: var(--pixxl-color-text-muted);
+}
+
+.site-reset-button {
+  justify-self: start;
+}
+
+.site-switch-grid {
+  display: grid;
+  gap: var(--pixxl-space-2) var(--pixxl-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+.site-view-modes {
+  inline-size: 100%;
+}
+
+.site-view-modes > * {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.site-experiments {
+  display: grid;
+  gap: var(--pixxl-space-2);
+}
+
+.site-slider {
+  display: grid;
+  gap: var(--pixxl-space-1);
+}
+
+.site-slider[data-disabled] .pixxl-label,
+.site-slider[data-disabled] .site-slider-value {
+  color: var(--pixxl-color-text-muted);
+}
+
+.site-slider-header {
+  align-items: baseline;
+  display: flex;
+  gap: var(--pixxl-space-2);
+  justify-content: space-between;
+}
+
+.site-slider-value {
+  color: var(--pixxl-color-text);
+  font: var(--pixxl-font-ui);
+  font-size: var(--pixxl-font-size-label);
+  white-space: nowrap;
+}
+
+.site-force-card {
+  border: var(--pixxl-border-width-sm) solid var(--pixxl-color-border);
+  border-radius: var(--pixxl-radius-md);
+  display: grid;
+  gap: var(--pixxl-space-2);
+  padding: var(--pixxl-space-3);
+}
+
+.site-force-card[data-enabled] {
+  border-color: var(--pixxl-color-accent-border);
+}
+
+.site-force-card-header {
+  align-items: center;
+  display: flex;
+  gap: var(--pixxl-space-2);
+  justify-content: space-between;
+}
+
+.site-force-card-header .pixxl-switch {
+  font-weight: var(--pixxl-font-weight-medium);
+}
+
+.site-measurements {
+  display: grid;
+  gap: var(--pixxl-space-3);
+}
+
+.site-graphs {
+  display: grid;
+  gap: var(--pixxl-space-2);
+  margin: 0;
+}
+
+.site-graphs-canvas {
+  block-size: 168px;
+  border-radius: var(--pixxl-radius-md);
+  display: block;
+  inline-size: 100%;
+}
+
+.site-graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--pixxl-font-size-caption);
+  gap: var(--pixxl-space-1) var(--pixxl-space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-graph-legend li {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--pixxl-space-1);
+}
+
+.site-graph-legend li::before {
+  background: var(--site-series-color);
+  block-size: 3px;
+  border-radius: var(--pixxl-radius-full);
+  content: "";
+  inline-size: 0.9rem;
+}
+
+/* Same tokens as the graph lines (renderer/palette.ts). */
+.site-graph-legend [data-series="totalEnergy"] {
+  --site-series-color: var(--pixxl-color-warning-text);
+}
+
+.site-graph-legend [data-series="averageSpeed"] {
+  --site-series-color: var(--pixxl-color-info-text);
+}
+
+.site-graph-legend [data-series="momentum"] {
+  --site-series-color: var(--pixxl-color-danger-text);
+}
+
+.site-graph-legend [data-series="angularMomentum"] {
+  --site-series-color: var(--pixxl-color-success-text);
+}
+
+/* ------------------------------------------------------------------ about */
+
+.site-about {
+  border-block-start: var(--pixxl-border-width-sm) solid var(--pixxl-color-border);
+  padding-block: var(--pixxl-space-8);
+}
+
+.site-about-intro {
+  display: grid;
+  gap: var(--pixxl-space-3);
+  max-inline-size: 46rem;
+}
+
+.site-about-grid {
+  display: grid;
+  gap: var(--pixxl-space-6);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  margin-block-start: var(--pixxl-space-6);
+}
+
+.site-about-grid > section {
+  align-content: start;
+  display: grid;
+  gap: var(--pixxl-space-3);
+}
+
+.site-about-grid h3:not(:first-child) {
+  margin-block-start: var(--pixxl-space-3);
+}
+
+.site-shortcuts .pixxl-data-list-row {
+  grid-template-columns: 5rem 1fr;
+}
+
+.site-keys {
+  display: inline-flex;
+  gap: var(--pixxl-space-1);
+}
+
+.site-legend [data-legend] {
+  --site-legend-color: var(--pixxl-color-text-muted);
+}
+
+.site-legend [data-legend="positive"] {
+  --site-legend-color: var(--pixxl-color-danger);
+}
+
+.site-legend [data-legend="negative"] {
+  --site-legend-color: var(--pixxl-color-info);
+}
+
+.site-legend [data-legend]::marker {
+  color: var(--site-legend-color);
+  /* Larger bullet so the swatch reads as a color key. */
+  font-size: 1.4em;
 }

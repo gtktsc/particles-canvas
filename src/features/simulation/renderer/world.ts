@@ -4,8 +4,8 @@ import type { Physics } from "@/features/simulation/model/Physics";
 import type { ViewMode } from "@/features/simulation/model/SimulationSettingsContext";
 import { Vector3 } from "@/features/simulation/model/Vector3";
 import { projectPoint, type Projection } from "@/features/simulation/renderer/projection";
-import { baseTheme } from "@/theme/theme";
-import { rgba } from "@/theme/utils";
+import { getCanvasSize } from "@/features/simulation/renderer/canvasSize";
+import { canvasPalette, rgba } from "@/features/simulation/renderer/palette";
 
 export type BoxEdge = {
   a: number;
@@ -23,6 +23,56 @@ export type BoxDrawModel = {
   faces: BoxFace[];
   projected: Projection[];
 };
+
+/** A text label on the canvas, as a screen rectangle (top left, CSS pixels). */
+export type LabelBox = {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+};
+
+const boxesOverlap = (a: LabelBox, b: LabelBox) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Height of one line of `ctx.font` text (the em box when metrics are unavailable). */
+function labelHeight(ctx: CanvasRenderingContext2D, text: string) {
+  const metrics = ctx.measureText(text);
+  const height = metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent;
+  return Number.isFinite(height) && height > 0 ? height : 12;
+}
+
+/**
+ * Where the label of a marker at `anchor` goes: below right, below left, above left or above
+ * right of it (`gap` px away), the first spot that overlaps none of `avoid`; below right when
+ * every spot is taken.
+ */
+export function placeLabel({
+  anchor,
+  avoid,
+  gap,
+  height,
+  width,
+}: {
+  anchor: { x: number; y: number };
+  avoid: readonly LabelBox[];
+  gap: number;
+  height: number;
+  width: number;
+}): LabelBox {
+  const left = anchor.x - gap - width;
+  const right = anchor.x + gap;
+  const above = anchor.y - gap - height;
+  const below = anchor.y + gap;
+  const spots = [
+    { x: right, y: below },
+    { x: left, y: below },
+    { x: left, y: above },
+    { x: right, y: above },
+  ].map((spot) => ({ ...spot, height, width }));
+
+  return spots.find((spot) => !avoid.some((box) => boxesOverlap(spot, box))) ?? spots[0];
+}
 
 const BOX_EDGES = [
   [0, 1],
@@ -167,8 +217,8 @@ export function drawWorldFrame({
   const model = createBoxDrawModel({
     box,
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     viewMode,
   });
@@ -181,7 +231,7 @@ export function drawWorldFrame({
       ctx.lineTo(point.x, point.y);
     }
     ctx.closePath();
-    ctx.fillStyle = baseTheme.color.worldFace;
+    ctx.fillStyle = canvasPalette.worldFace;
     ctx.fill();
   }
 
@@ -193,7 +243,7 @@ export function drawWorldFrame({
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
-    ctx.strokeStyle = rgba(baseTheme.color.worldEdgeRgb, alpha);
+    ctx.strokeStyle = rgba(canvasPalette.worldEdgeRgb, alpha);
     ctx.lineWidth = alpha > 0.55 ? 1.8 : 1;
     ctx.stroke();
   }
@@ -213,30 +263,32 @@ export function drawAxes({
   fov: number;
   size: number;
   viewMode: ViewMode;
-}) {
+}): LabelBox[] {
   const axes = [
-    { color: baseTheme.color.worldAxisX, label: "X", vector: new Vector3(size, 0, 0) },
-    { color: baseTheme.color.worldAxisY, label: "Y", vector: new Vector3(0, size, 0) },
-    { color: baseTheme.color.worldAxisZ, label: "Z", vector: new Vector3(0, 0, size) },
+    { color: canvasPalette.worldAxisX, label: "X", vector: new Vector3(size, 0, 0) },
+    { color: canvasPalette.worldAxisY, label: "Y", vector: new Vector3(0, size, 0) },
+    { color: canvasPalette.worldAxisZ, label: "Z", vector: new Vector3(0, 0, size) },
   ];
   const origin = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point: center,
     viewMode,
   });
-  if (!origin) return;
+  if (!origin) return [];
 
-  ctx.font = baseTheme.typography.canvasAxisFont;
+  ctx.font = canvasPalette.canvasAxisFont;
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
+  const labels: LabelBox[] = [];
 
   for (const axis of axes) {
     const end = projectPoint({
       camera,
-      canvasHeight: ctx.canvas.height,
-      canvasWidth: ctx.canvas.width,
+      canvasHeight: getCanvasSize(ctx.canvas).height,
+      canvasWidth: getCanvasSize(ctx.canvas).width,
       fov,
       point: center.clone().add(axis.vector),
       viewMode,
@@ -249,8 +301,8 @@ export function drawAxes({
     for (let tick = size / 4; tick < size; tick += size / 4) {
       const tickPoint = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point: center.clone().add(axis.vector.clone().scale(tick / size)),
         viewMode,
@@ -269,7 +321,16 @@ export function drawAxes({
 
     ctx.fillStyle = axis.color;
     ctx.fillText(axis.label, end.x + 5, end.y - 5);
+    const height = labelHeight(ctx, axis.label);
+    labels.push({
+      height,
+      width: ctx.measureText(axis.label).width,
+      x: end.x + 5,
+      y: end.y - 5 - height / 2,
+    });
   }
+
+  return labels;
 }
 
 export function drawGrid({
@@ -288,22 +349,22 @@ export function drawGrid({
   viewMode: ViewMode;
 }) {
   ctx.beginPath();
-  ctx.strokeStyle = baseTheme.color.worldGrid;
+  ctx.strokeStyle = canvasPalette.worldGrid;
   ctx.lineWidth = 1;
 
   for (const [start, end] of createGridLines(size, spacing, viewMode)) {
     const a = projectPoint({
       camera,
-      canvasHeight: ctx.canvas.height,
-      canvasWidth: ctx.canvas.width,
+      canvasHeight: getCanvasSize(ctx.canvas).height,
+      canvasWidth: getCanvasSize(ctx.canvas).width,
       fov,
       point: start,
       viewMode,
     });
     const b = projectPoint({
       camera,
-      canvasHeight: ctx.canvas.height,
-      canvasWidth: ctx.canvas.width,
+      canvasHeight: getCanvasSize(ctx.canvas).height,
+      canvasWidth: getCanvasSize(ctx.canvas).width,
       fov,
       point: end,
       viewMode,
@@ -319,12 +380,15 @@ export function drawGrid({
 }
 
 export function drawForceCenter({
+  avoid = [],
   camera,
   center,
   ctx,
   fov,
   viewMode,
 }: {
+  /** Labels already drawn (the axis names): "center" goes where it overlaps none. */
+  avoid?: readonly LabelBox[];
   camera: Vector3;
   center: Vector3;
   ctx: CanvasRenderingContext2D;
@@ -333,8 +397,8 @@ export function drawForceCenter({
 }) {
   const projected = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point: center,
     viewMode,
@@ -343,11 +407,23 @@ export function drawForceCenter({
 
   ctx.beginPath();
   ctx.arc(projected.x, projected.y, 6, 0, Math.PI * 2);
-  ctx.strokeStyle = baseTheme.color.worldCenterStroke;
+  ctx.strokeStyle = canvasPalette.worldCenterStroke;
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = baseTheme.color.worldCenterLabel;
-  ctx.fillText("center", projected.x + 8, projected.y - 8);
+  ctx.save();
+  ctx.fillStyle = canvasPalette.worldCenterLabel;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  const label = "center";
+  const spot = placeLabel({
+    anchor: projected,
+    avoid,
+    gap: 8,
+    height: labelHeight(ctx, label),
+    width: ctx.measureText(label).width,
+  });
+  ctx.fillText(label, spot.x, spot.y);
+  ctx.restore();
 }
 
 export function drawFieldVectors({
@@ -369,7 +445,7 @@ export function drawFieldVectors({
   testParticleType: ParticleType;
   viewMode: ViewMode;
 }) {
-  ctx.strokeStyle = baseTheme.color.fieldVector;
+  ctx.strokeStyle = canvasPalette.fieldVector;
   ctx.lineWidth = 1;
 
   for (let x = -size; x <= size; x += spacing) {
@@ -377,8 +453,8 @@ export function drawFieldVectors({
       const point = createFieldSamplePoint(x, y, viewMode);
       const projected = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point,
         viewMode,
@@ -390,8 +466,8 @@ export function drawFieldVectors({
 
       const end = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point: point.clone().add(field.scale(0.55)),
         viewMode,
@@ -399,7 +475,7 @@ export function drawFieldVectors({
       if (!end) continue;
 
       drawScreenArrow({
-        color: baseTheme.color.fieldVector,
+        color: canvasPalette.fieldVector,
         ctx,
         end,
         start: projected,
@@ -432,8 +508,8 @@ export function drawPotentialHeatmap({
       const point = createFieldSamplePoint(x, y, viewMode);
       const projected = projectPoint({
         camera,
-        canvasHeight: ctx.canvas.height,
-        canvasWidth: ctx.canvas.width,
+        canvasHeight: getCanvasSize(ctx.canvas).height,
+        canvasWidth: getCanvasSize(ctx.canvas).width,
         fov,
         point,
         viewMode,
@@ -446,8 +522,8 @@ export function drawPotentialHeatmap({
       const intensity = Math.min(0.38, Math.abs(potential) / 18_000);
       ctx.fillStyle =
         potential >= 0
-          ? rgba(baseTheme.color.potentialPositiveRgb, intensity)
-          : rgba(baseTheme.color.potentialNegativeRgb, intensity);
+          ? rgba(canvasPalette.potentialPositiveRgb, intensity)
+          : rgba(canvasPalette.potentialNegativeRgb, intensity);
       ctx.fillRect(projected.x - 10, projected.y - 10, 20, 20);
     }
   }
@@ -472,8 +548,8 @@ export function drawProbe({
 }) {
   const projected = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point,
     viewMode,
@@ -483,8 +559,8 @@ export function drawProbe({
   const acceleration = physics.sampleAccelerationAt(point, testParticleType).clampLength(90);
   const end = projectPoint({
     camera,
-    canvasHeight: ctx.canvas.height,
-    canvasWidth: ctx.canvas.width,
+    canvasHeight: getCanvasSize(ctx.canvas).height,
+    canvasWidth: getCanvasSize(ctx.canvas).width,
     fov,
     point: point.clone().add(acceleration.scale(0.6)),
     viewMode,
@@ -492,16 +568,16 @@ export function drawProbe({
 
   ctx.beginPath();
   ctx.arc(projected.x, projected.y, 7, 0, Math.PI * 2);
-  ctx.strokeStyle = baseTheme.color.probeStroke;
+  ctx.strokeStyle = canvasPalette.probeStroke;
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = baseTheme.color.probeLabel;
+  ctx.fillStyle = canvasPalette.probeLabel;
   ctx.fillText("probe", projected.x + 10, projected.y - 8);
 
   if (end) {
     ctx.lineWidth = 2;
     drawScreenArrow({
-      color: baseTheme.color.probeVector,
+      color: canvasPalette.probeVector,
       ctx,
       end,
       start: projected,
