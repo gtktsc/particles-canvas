@@ -26,16 +26,22 @@ const box = async (locator: Locator) => {
   return rect;
 };
 
-/** A one-finger vertical swipe (Chrome's own gesture, so `touch-action` applies). */
+/**
+ * A one-finger vertical swipe: a real touch sequence through the browser's
+ * input pipeline, so `touch-action` applies. (`Input.synthesizeScrollGesture`
+ * with `gestureSourceType: "touch"` does nothing on Linux Chrome, whatever
+ * the page: it scrolled on macOS only.)
+ */
 async function swipeUp(page: Page, x: number, y: number) {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.synthesizeScrollGesture", {
-    gestureSourceType: "touch",
-    speed: 1200,
-    x,
-    y,
-    yDistance: -300,
-  });
+  const steps = 12;
+  const step = 25;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let i = 1; i <= steps; i += 1) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * step }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await cdp.detach();
 }
 
@@ -251,20 +257,13 @@ test.describe("phone", () => {
 
     // a swipe that starts on the canvas flings particles, not the page…
     await swipeUp(page, viewport.width / 2, canvas.y + canvas.height / 2);
+    await page.waitForTimeout(500);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-    // …one below it scrolls the page. A synthetic touch gesture sent right
-    // after load can be dropped on a slow runner before the first frame is
-    // composited, so the swipe is repeated until the page moves.
-    await expect
-      .poll(
-        async () => {
-          await swipeUp(page, viewport.width / 2, canvas.y + canvas.height + 40);
-          return page.evaluate(() => window.scrollY);
-        },
-        { intervals: [250, 500, 1000], timeout: 15_000 },
-      )
-      .toBeGreaterThan(100);
+    // …one below it scrolls the page (the page keeps gliding after the finger
+    // lifts, so wait for the scroll position rather than read it at once)
+    await swipeUp(page, viewport.width / 2, canvas.y + canvas.height + 40);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("link", { name: "About this sandbox" }).tap();
