@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=26"
   },
   "packageManager": "npm@10.9.8",
   "scripts": {
@@ -20,22 +20,23 @@
   },
   "dependencies": {
     "@pixxl-tools/components": "^0.3.0",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "@types/node": "^22.20.7",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.6",
-    "typescript": "^6.0.3",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "eslint": "^10.16.0",
+    "eslint-config-next": "16.5.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.74.0",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "overrides": {
-    "vite": "^7.3.8"
+    "vite": "^8.4.1"
   }
 }
