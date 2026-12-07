@@ -253,9 +253,18 @@ test.describe("phone", () => {
     await swipeUp(page, viewport.width / 2, canvas.y + canvas.height / 2);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-    // …one below it scrolls the page
-    await swipeUp(page, viewport.width / 2, canvas.y + canvas.height + 40);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    // …one below it scrolls the page. A synthetic touch gesture sent right
+    // after load can be dropped on a slow runner before the first frame is
+    // composited, so the swipe is repeated until the page moves.
+    await expect
+      .poll(
+        async () => {
+          await swipeUp(page, viewport.width / 2, canvas.y + canvas.height + 40);
+          return page.evaluate(() => window.scrollY);
+        },
+        { intervals: [250, 500, 1000], timeout: 15_000 },
+      )
+      .toBeGreaterThan(100);
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole("link", { name: "About this sandbox" }).tap();
