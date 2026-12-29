@@ -1,6 +1,6 @@
 "use client";
 
-import { Code, DescriptionList, Text } from "@pixxl-tools/components";
+import { Code, DataList, Text } from "@pixxl-tools/components";
 import { useEffect, useRef } from "react";
 import { useCanvasPalette } from "@/features/simulation/hooks/useCanvasPalette";
 import {
@@ -183,7 +183,7 @@ export function MeasurementsPanel() {
   return (
     <div className="site-measurements">
       {settings.showGraphs ? <LiveGraphs /> : null}
-      <DescriptionList className="site-numbers" items={[...items, ...probeItems]} />
+      <DataList className="site-numbers" items={[...items, ...probeItems]} />
       {settings.probeEnabled ? (
         <Text size="sm" tone="muted">
           {labels.probeHint}

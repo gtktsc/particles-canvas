@@ -1,6 +1,6 @@
 import {
   Container,
-  DescriptionList,
+  DataList,
   Heading,
   Kbd,
   List,
@@ -59,7 +59,7 @@ export function AboutSection() {
             <Heading as="h3" id="about-keyboard" size="sm">
               {about.keyboardTitle}
             </Heading>
-            <DescriptionList
+            <DataList
               className="site-shortcuts"
               items={SHORTCUTS.map((shortcut) => ({
                 id: shortcut.id,
