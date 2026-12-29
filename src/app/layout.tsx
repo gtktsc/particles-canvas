@@ -4,7 +4,7 @@ import { getThemeColorMeta } from "@pixxl-tools/components/tokens";
 import type { ReactNode } from "react";
 // Only the library CSS groups this site renders, in the library's
 // order: core controls (incl. Slider and Stat); forms (RadioCard); data
-// (DescriptionList); site (SiteHeader, FooterBar, ThemeSwitcher, status
+// (DataList); site (SiteHeader, FooterBar, ThemeSwitcher, status
 // pages); inspector (ResponsiveInspectorPanel and its BottomSheet); then the
 // document defaults (html background/colour, body font, no UA margin).
 // Nothing here needs apps.css (tool shells, data grids).

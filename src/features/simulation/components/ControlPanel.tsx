@@ -4,7 +4,7 @@ import {
   Accordion,
   Button,
   Code,
-  DescriptionList,
+  DataList,
   FormField,
   Heading,
   RadioCard,
@@ -149,7 +149,7 @@ function ExperimentSummary({ settings }: { settings: SimulationSettings }) {
       </Heading>
       <Code className="site-formula">{copy.formula}</Code>
       <Text size="sm">{copy.whatToNotice}</Text>
-      <DescriptionList
+      <DataList
         className="site-experiment-meta"
         items={[
           {
