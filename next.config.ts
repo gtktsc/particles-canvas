@@ -13,6 +13,9 @@ export function getSecurityHeaderRoutes(development: boolean): SecurityHeaderRou
 }
 
 const nextConfig: NextConfig = {
+  // Static files only (`out/`); scripts/write-cloudflare-headers.mjs turns the headers
+  // below into the `_headers` file Cloudflare reads.
+  output: "export",
   headers: async () => getSecurityHeaderRoutes(process.env.NODE_ENV === "development"),
   poweredByHeader: false,
   reactStrictMode: true,

@@ -2,8 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end tests of the production build (`npm run build` first), served
- * by `next start` on port 3428 with the production security headers
- * (next.config.ts), so a CSP that blocks the theme script fails the run.
+ * by `wrangler dev` (the local Cloudflare runtime) on port 3428 with the
+ * production headers (next.config.ts), so a CSP that blocks the theme script fails the run.
  * They drive the installed Google Chrome (`channel: "chrome"`, also on
  * GitHub's Ubuntu runners), so no browser download is needed.
  *
@@ -39,7 +39,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npx next start -p 3428 -H 127.0.0.1",
+    command: "npx wrangler dev --port 3428 --ip 127.0.0.1",
     url: "http://127.0.0.1:3428",
     reuseExistingServer: !process.env.CI,
   },
