@@ -90,10 +90,14 @@ Requires Node 22.18 or newer (`.nvmrc`).
 npm install
 npm run dev      # http://localhost:3000
 npm run check    # lint, typecheck, tests, production build
-npm run test:e2e # Playwright against `next start` on :3428 (build first)
+npm run test:e2e # Playwright against `wrangler dev` on :3428 (build first)
 ```
 
 Quality gates: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e` (desktop, phone and phone-landscape projects in the installed Google Chrome).
+
+### Deploy
+
+`npm run build` writes a static export to `out/`; `npm run deploy` puts it on Cloudflare Workers as static files (`wrangler.jsonc`, no Worker script). `npm run preview` serves `out/` in the local Cloudflare runtime. `scripts/write-cloudflare-headers.mjs` turns the headers of `next.config.ts` into `out/_headers`.
 
 ### Stack
 

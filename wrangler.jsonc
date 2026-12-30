@@ -1,0 +1,13 @@
+{
+  // Static files only: no Worker script. See https://developers.cloudflare.com/workers/static-assets/
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "particles-canvas",
+  "compatibility_date": "2026-12-01",
+  // The site is served from its own domain only.
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

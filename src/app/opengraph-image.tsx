@@ -4,6 +4,8 @@ import { ImageResponse } from "next/og";
 import { loadOgCardFonts, OG_CARD_SIZE, OgCard } from "@pixxl-tools/components/og";
 import { SITE_ACCENT, SITE_CARD_DESCRIPTION, SITE_LOCALE, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
+export const dynamic = "force-static";
+
 export const alt = `${SITE_NAME} – ${SITE_TAGLINE}`;
 export const size = OG_CARD_SIZE;
 export const contentType = "image/png";
