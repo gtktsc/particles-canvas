@@ -12,7 +12,7 @@ export const SITE_URL = "https://particles-canvas.gtktsc.com";
 export const SITE_LOCALE = "en-US";
 /** `data-accent` preset of this site; the other gtktsc.com sites use their own. */
 export const SITE_ACCENT: AccentPresetName = "violet";
-export const AUTHOR_NAME = "Bartosz Gryta";
+export const AUTHOR_NAME = "gtktsc";
 
 /**
  * Preference cookies (theme) shared by every gtktsc.com site: `Domain=.gtktsc.com`
