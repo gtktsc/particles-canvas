@@ -148,7 +148,7 @@ test.describe("site shell", () => {
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
 
-    await expect(footer.getByRole("link", { name: "Bartosz Gryta" })).toHaveAttribute("href", "https://gtktsc.com");
+    await expect(footer.getByRole("link", { name: "gtktsc.com" })).toHaveAttribute("href", "https://gtktsc.com");
     await expect(footer.getByRole("link", { name: "MIT" })).toHaveAttribute(
       "href",
       "https://opensource.org/license/mit",
